@@ -24,6 +24,12 @@ export interface TimetableTag {
 
 export interface TimetableItem {
   type: 'talk' | 'timeslot';
+  /**
+   * トークの安定した識別子（fortee のプロポーザル UUID）。
+   * タイムテーブルページのフラグメント（/timetable/#talk-<id>）で詳細モーダルを直接開くのに使う。
+   * fortee のデータは uuid、yaml は url（プロポーザルURL）から取る。どちらも無ければ undefined
+   */
+  id?: string;
   title: string;
   abstract?: string;
   track: { name: string; sort: number };
@@ -43,6 +49,15 @@ export interface TimetableTrack {
   items: TimetableItem[];
 }
 
+/** fortee のプロポーザルURL（…/proposal/<uuid>）から UUID を取り出す */
+export function proposalIdFromUrl(url?: string): string | undefined {
+  const m = url?.match(/\/proposal\/([0-9a-f-]{36})\b/i);
+  return m?.[1].toLowerCase();
+}
+
+/** トーク詳細モーダルを直接開く URL のフラグメント（# 無し）。id が無いトークは undefined */
+export const talkFragment = (i: Pick<TimetableItem, 'id'>) => (i.id ? `talk-${i.id}` : undefined);
+
 const addMinutes = (iso: string, min: number) => new Date(new Date(iso).getTime() + min * 60000).toISOString();
 
 /** "10:30" → event.date_iso の日時（JST）。ISO 8601 ならそのまま */
@@ -57,6 +72,7 @@ function toIso(value: string): string {
 function fromFortee(i: ForteeTimetableItem): TimetableItem {
   return {
     type: i.type === 'talk' ? 'talk' : 'timeslot',
+    id: proposalIdFromUrl(i.url) ?? i.uuid,
     title: i.title,
     abstract: i.abstract?.trim() || undefined,
     track: i.track,
@@ -75,6 +91,7 @@ function fromLocal(items: LocalTimetableItem[]): TimetableItem[] {
     const type = i.type ?? (i.speaker ? 'talk' : 'timeslot');
     return {
       type,
+      id: proposalIdFromUrl(i.url),
       title: i.title,
       abstract: i.abstract?.trim() || undefined,
       track: { name: i.track, sort: trackOrder.indexOf(i.track) + 1 },

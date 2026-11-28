@@ -6,9 +6,10 @@
  * 左端に時刻の軸を出す。スマホではトラックごとに縦に積む（グリッドは使わない）。
  * トークの無いトラック（懇親会の会場など）は列を作らず、全列にまたがる横長の枠にする（lib/timetable.ts の layoutTimetable）。
  * 全列に同じ休憩などがあるときも横長の枠1つにまとめる（スマホでは各トラックに残す）。
+ * トークの概要モーダルは /timetable/#talk-<fortee のプロポーザル UUID> で直接開ける（登壇者が自分のトークを SNS で宣伝する用）。
  */
 import { site } from '../lib/data';
-import { loadTimetable, layoutTimetable, mergedKeys, isMerged, buildTimeGrid, fmtTime } from '../lib/timetable';
+import { loadTimetable, layoutTimetable, mergedKeys, isMerged, buildTimeGrid, fmtTime, talkFragment } from '../lib/timetable';
 import ArrowOutwardIcon from './icons/ArrowOutwardIcon.astro';
 
 const items = await loadTimetable();
@@ -17,8 +18,10 @@ const { tracks, spans } = layout;
 const merged = mergedKeys(layout);
 // 1行目はトラック名、2行目以降が時刻の行。1列目は時刻の軸、2列目以降がトラック
 const grid = buildTimeGrid(items, 2);
-// 概要モーダルの id。トラック順・開始時刻順に連番（グリッドの枠と、後ろにまとめて置く dialog の対応付けに使う）
-const dialogId = (col: number, idx: number) => `tt-dialog-${col}-${idx}`;
+// 概要モーダルの id。グリッドの枠（タイトルのボタン）と、後ろにまとめて置く dialog の対応付けに使う。
+// fortee のプロポーザル UUID があれば "talk-<uuid>"（URL のフラグメントとして共有できる安定した id）、
+// 無いもの（開発用のダミーなど）はトラック順・開始時刻順の連番で代用する
+const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragment(item) ?? `tt-dialog-${col}-${idx}`;
 ---
 
 {
@@ -63,7 +66,7 @@ const dialogId = (col: number, idx: number) => `tt-dialog-${col}-${idx}`;
                 </p>
                 <h3 class="tt__title">
                   {i.abstract ? (
-                    <button class="tt__title-btn" type="button" data-dialog={dialogId(col, idx)}>
+                    <button class="tt__title-btn" type="button" data-dialog={dialogId(i, col, idx)}>
                       {i.title}
                     </button>
                   ) : i.url ? (
@@ -139,7 +142,7 @@ const dialogId = (col: number, idx: number) => `tt-dialog-${col}-${idx}`;
     track.items.map(
       (i, idx) =>
         i.abstract && (
-          <dialog class:list={['tt__dialog', { 'tt__dialog--dummy': i.dummy }]} id={dialogId(col, idx)} aria-labelledby={`${dialogId(col, idx)}-title`}>
+          <dialog class:list={['tt__dialog', { 'tt__dialog--dummy': i.dummy }]} id={dialogId(i, col, idx)} aria-labelledby={`${dialogId(i, col, idx)}-title`}>
             <div class="tt__dialog-inner">
               <button class="tt__dialog-close" type="button" aria-label="閉じる" data-close>
                 ×
@@ -150,7 +153,7 @@ const dialogId = (col: number, idx: number) => `tt-dialog-${col}-${idx}`;
                 <span aria-hidden="true">–</span>
                 <time datetime={i.ends_at}>{fmtTime(i.ends_at)}</time>
               </p>
-              <h2 class="tt__dialog-title" id={`${dialogId(col, idx)}-title`}>
+              <h2 class="tt__dialog-title" id={`${dialogId(i, col, idx)}-title`}>
                 {i.title}
               </h2>
               {i.speaker && (
@@ -180,15 +183,29 @@ const dialogId = (col: number, idx: number) => `tt-dialog-${col}-${idx}`;
                 </ul>
               )}
               <p class="tt__dialog-abstract">{i.abstract}</p>
-              {i.url && (
-                <p class="tt__dialog-link">
-                  <a href={i.url} target="_blank" rel="noopener noreferrer">
-                    forteeで詳細を見る
-                    <span class="tt__arrow">
-                      <ArrowOutwardIcon />
-                    </span>
-                  </a>
-                </p>
+              {(i.url || talkFragment(i)) && (
+                <div class="tt__dialog-actions">
+                  {i.url && (
+                    <p class="tt__dialog-link">
+                      <a href={i.url} target="_blank" rel="noopener noreferrer">
+                        forteeで詳細を見る
+                        <span class="tt__arrow">
+                          <ArrowOutwardIcon />
+                        </span>
+                      </a>
+                    </p>
+                  )}
+                  {talkFragment(i) && (
+                    /* このトークの詳細を直接開く URL（/timetable/#talk-<uuid>）をコピーする。登壇者が SNS で宣伝する用 */
+                    <p class="tt__dialog-copy">
+                      <button class="tt__dialog-copy-btn" type="button" data-copy-fragment={talkFragment(i)}>
+                        <span class="tt__dialog-copy-label">このトークのURLをコピー</span>
+                        <span class="tt__dialog-copy-done" aria-hidden="true">コピーしました</span>
+                      </button>
+                      <span class="tt__dialog-copy-status" role="status" aria-live="polite" />
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           </dialog>
@@ -198,13 +215,86 @@ const dialogId = (col: number, idx: number) => `tt-dialog-${col}-${idx}`;
 }
 
 <script>
-  // タイトルのクリックで対応する dialog を開く。× ボタンと背景クリックで閉じる（Esc はブラウザ標準）
+  // タイトルのクリックで対応する dialog を開く。× ボタンと背景クリックで閉じる（Esc はブラウザ標準）。
+  // 開いている間は URL のフラグメントを #talk-<uuid> にして、アドレスバーからそのまま共有できるようにする。
+  // 逆に #talk-<uuid> 付きで開かれたとき（SNS で共有されたリンクなど）は、対応する dialog を開いた状態で表示する。
+  const isTalkDialog = (el: Element | null): el is HTMLDialogElement =>
+    el instanceof HTMLDialogElement && el.classList.contains('tt__dialog');
+
+  const openDialog = (dialog: HTMLDialogElement) => {
+    if (dialog.open) return;
+    // 他のモーダルが開いていれば閉じる（hashchange で別トークへ切り替わるとき用）
+    document.querySelectorAll<HTMLDialogElement>('dialog.tt__dialog[open]').forEach((d) => d.close());
+    dialog.showModal();
+    // 共有用の id（talk-…）のものだけ URL に反映する。履歴は増やさない
+    if (dialog.id.startsWith('talk-') && location.hash !== `#${dialog.id}`) {
+      history.replaceState(null, '', `#${dialog.id}`);
+    }
+  };
+
+  // フラグメントに対応する dialog を開く。対応するものが無ければ何もしない
+  const openFromHash = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id.startsWith('talk-')) return;
+    const dialog = document.getElementById(id);
+    if (!isTalkDialog(dialog)) return;
+    // 閉じたあとに該当の枠が見えているよう、先にグリッド上の枠までスクロールしておく
+    document.querySelector(`[data-dialog="${id}"]`)?.closest('.tt__item')?.scrollIntoView({ block: 'center' });
+    openDialog(dialog);
+  };
+
+  // 「このトークのURLをコピー」。フラグメント付きのタイムテーブル URL をクリップボードへ
+  const talkUrl = (fragment: string) => `${location.origin}${location.pathname}#${fragment}`;
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // clipboard API が使えない環境（http や古いブラウザ）向けの代替
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }
+  };
+  const copyTimers = new WeakMap<HTMLElement, number>();
+  const copyTalkUrl = async (btn: HTMLElement) => {
+    const ok = await copyText(talkUrl(btn.dataset.copyFragment ?? ''));
+    const status = btn.parentElement?.querySelector('.tt__dialog-copy-status');
+    if (!ok) {
+      // コピーできなかったときは URL を選択して見せる（手動でコピーしてもらう）
+      if (status) status.textContent = 'コピーできませんでした。アドレスバーの URL をコピーしてください';
+      return;
+    }
+    btn.classList.add('is-copied');
+    if (status) status.textContent = 'URL をコピーしました';
+    window.clearTimeout(copyTimers.get(btn));
+    copyTimers.set(
+      btn,
+      window.setTimeout(() => {
+        btn.classList.remove('is-copied');
+        if (status) status.textContent = '';
+      }, 2000),
+    );
+  };
+
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
+    const copyBtn = target.closest<HTMLElement>('[data-copy-fragment]');
+    if (copyBtn) {
+      copyTalkUrl(copyBtn);
+      return;
+    }
     const opener = target.closest<HTMLElement>('[data-dialog]');
     if (opener) {
-      const dialog = document.getElementById(opener.dataset.dialog ?? '') as HTMLDialogElement | null;
-      dialog?.showModal();
+      const dialog = document.getElementById(opener.dataset.dialog ?? '');
+      if (isTalkDialog(dialog)) openDialog(dialog);
       return;
     }
     const closer = target.closest<HTMLElement>('[data-close]');
@@ -215,6 +305,20 @@ const dialogId = (col: number, idx: number) => `tt-dialog-${col}-${idx}`;
     // 背景（dialog 自身）をクリックしたら閉じる。中身（.tt__dialog-inner）のクリックは無視
     if (target instanceof HTMLDialogElement) target.close();
   });
+
+  // 閉じたら（×・背景・Esc のどれでも）URL のフラグメントを消す
+  document.addEventListener(
+    'close',
+    (e) => {
+      if (isTalkDialog(e.target as Element) && location.hash === `#${(e.target as HTMLDialogElement).id}`) {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    },
+    true,
+  );
+
+  window.addEventListener('hashchange', openFromHash);
+  openFromHash();
 </script>
 
 <style>
@@ -416,6 +520,8 @@ const dialogId = (col: number, idx: number) => `tt-dialog-${col}-${idx}`;
   .tt__dialog {
     width: min(640px, calc(100vw - 32px));
     max-height: calc(100vh - 48px);
+    /* 概要が長いときは中でスクロール（無いと中身が下へはみ出す） */
+    overflow-y: auto;
     padding: 0;
     border: 0;
     border-radius: var(--radius-sm, 12px);
@@ -521,10 +627,78 @@ const dialogId = (col: number, idx: number) => `tt-dialog-${col}-${idx}`;
     white-space: pre-line;
   }
 
-  .tt__dialog-link {
+  .tt__dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
     margin-top: 20px;
+  }
+
+  .tt__dialog-link {
     font-size: 14px;
     font-weight: 700;
+  }
+
+  .tt__dialog-copy {
+    position: relative;
+  }
+
+  .tt__dialog-copy-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    border: 2px solid var(--c-purple);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--c-purple);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+
+  .tt__dialog-copy-btn:hover {
+    background: var(--c-purple);
+    color: #fff;
+  }
+
+  /* コピー直後は「コピーしました」に差し替える（幅が変わらないよう、ラベルを重ねて切り替える） */
+  .tt__dialog-copy-done {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    visibility: hidden;
+  }
+
+  .tt__dialog-copy-btn.is-copied {
+    background: var(--c-purple);
+    color: #fff;
+  }
+
+  .tt__dialog-copy-btn.is-copied .tt__dialog-copy-label {
+    visibility: hidden;
+  }
+
+  .tt__dialog-copy-btn.is-copied .tt__dialog-copy-done {
+    visibility: visible;
+  }
+
+  .tt__dialog-copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .tt__dialog-link a {
