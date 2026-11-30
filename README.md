@@ -30,6 +30,7 @@ npm run preview  # dist/ の内容を確認
 | `/coc/` | 行動規範・プライバシーポリシー |
 | `/proposal_countdown/` | プロポーザル募集締切カウントダウン。応募数・新着3件をブラウザから fortee API で10秒ごとに更新。締切・本文は `site.yaml` の `proposal_countdown`。OGP画像は残り日数に応じて `public/images/ogp-countdown/<残り日数>.png` に切り替わる（ビルド時の日付で決まるため毎日自動再ビルド） |
 | `/timetable/` | タイムテーブル。fortee にデータが入ると自動で表示される（空の間は「準備中」）。`timetable.mode: internal` のときは `src/data/timetable.yaml` を優先 |
+| `/tweet/` | 実況ページ。トラックごとに「いま」のトークを出し、ボタン1つでハッシュタグ・トーク名入りの X 投稿画面を開く（実況 / 質問 / 感想。質問と感想だけ登壇者メンション付き）。会場の QR は `/go/tweet-a/` など（`?track=a` でそのトラックを最上部に固定）。`?now=10:45` でその時刻の表示を確認できる。文言は `site.yaml` の `tweet`、ナビのリンクは `sections.tweet`。末尾の「登壇者の方へ」は `/tweet/#speakers` |
 
 ### トップページのセクション（上から順）
 
@@ -72,12 +73,14 @@ src/
     people.ts        … 人物カードの型と、X の URL から @ハンドルを取り出すヘルパー
     dummy.ts         … 開発サーバー専用のダミーデータ（preview.dummy_data）
     countdown-ogp.ts … カウントダウンページの OGP 画像を残り日数から選ぶ
+    tweet.ts         … 実況ページのデータ（トラックごとのトークと X の投稿画面 URL）
     slots.ts         … public/images の画像スロット
     assets.ts        … src/assets の画像をファイル名で引く
   pages/
     index.astro      … トップ（LP）
     coc.astro        … 行動規範 (/coc/)
     timetable.astro  … タイムテーブル (/timetable/)
+    tweet.astro      … 実況ページ (/tweet/)
   styles/global.css  … 配色トークン・共通スタイル
 public/
   images/            … ロゴ・マスコット・日付・雲・OGP などの画像スロット（README.md 参照）
@@ -201,6 +204,7 @@ fortee の NEWS に投稿すれば再ビルドで反映されます。fortee を
 | `analytics.gtm_container_id` | Google タグマネージャーのコンテナID（`GTM-XXXXXXX`）。空なら計測しない。本番ビルドのときだけタグが入る |
 | `analytics.ga_measurement_id` | GTM を使わず GA4 を直接入れる場合の測定ID（`G-XXXXXXXXXX`）。GTM と併用しない |
 | `redirects.<キー>` | 短縮URL `/go/<キー>/` の転送先（印刷物のQRコード用）。UTM の付け方は [docs/utm.md](docs/utm.md) |
+| `tweet.*` | 実況ページ（`/tweet/`）。`hashtag` は共通タグ、`tracks` はタイムテーブルのトラック名とタグ（`#phpkansai #a` など）の対応、`guide` / `question_note` / `speakers` は本文。`sections.tweet` でナビに出す |
 
 ### デザイン画像を差し込む
 

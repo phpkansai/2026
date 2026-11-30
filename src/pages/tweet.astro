@@ -1,0 +1,560 @@
+---
+/**
+ * 実況ページ（/tweet/）。
+ * 初参加の人が X の実況文化を知らなくても、ボタン1つでハッシュタグ・トーク名入りの投稿画面を開けるようにする。
+ *   - トラックごとにカードを置き、現在時刻から「いま」のトーク（無ければ「次」）と「終わった」トークを出し分ける（JS）
+ *   - 実況する（メンション無し） / 質問する（メンション付き） / 感想を送る（終了後、メンション付き）で投稿にメリハリを付ける
+ *   - ?track=a（会場の QR、/go/tweet-a/）でそのトラックを最上部に固定する
+ *   - ?now=10:45 でその時刻の表示を確認できる
+ * 文言・ハッシュタグ・トラックの対応は site.yaml の tweet。トークは lib/tweet.ts（サイト内タイムテーブルと同じデータ）。
+ * JS が無い環境では全トークに全ボタンが出る（出し分けはしない）。
+ */
+import Base from '../layouts/Base.astro';
+import ArrowOutwardIcon from '../components/icons/ArrowOutwardIcon.astro';
+import XIcon from '../components/icons/XIcon.astro';
+import { site } from '../lib/data';
+import { fmtTime } from '../lib/timetable';
+import { loadTweetTracks, generalLinks } from '../lib/tweet';
+
+const { tweet, event } = site;
+const tracks = await loadTweetTracks();
+const general = generalLinks();
+const description = `${event.name} の実況・感想を #${tweet.hashtag} で投稿するページ。ボタンを押すとハッシュタグ入りの投稿画面が開きます。`;
+---
+
+<Base title={tweet.title} subpage description={description}>
+  <section class="section section--pink">
+    <div class="container container--narrow tw" id="tweet" data-event-date={event.date_iso}>
+      <h1 class="section-title section-title--purple">{tweet.title}</h1>
+      <p class="tw__lead">{tweet.lead}</p>
+
+      <div class="tw__tracks" data-tracks>
+        {
+          tracks.map((track) => (
+            <section class="card tw__track" data-track={track.key} aria-labelledby={`track-${track.key}`}>
+              <header class="tw__track-head">
+                <div>
+                  <p class="tw__pinned-label" aria-hidden="true">このお部屋</p>
+                  <h2 class="tw__track-title" id={`track-${track.key}`}>
+                    {track.label}
+                    <span class="tw__tags">{track.hashtags}</span>
+                  </h2>
+                </div>
+                <a class="tw__search" href={track.search_url} target="_blank" rel="noopener noreferrer">
+                  <XIcon />
+                  タイムラインを見る
+                  <span class="tw__arrow" aria-hidden="true">
+                    <ArrowOutwardIcon />
+                  </span>
+                </a>
+              </header>
+
+              {track.talks.length === 0 ? (
+                <div class="tw__empty">
+                  <p>トークは準備中です。</p>
+                  <a class="btn tw__act" href={track.post_url} target="_blank" rel="noopener noreferrer">
+                    {track.hashtags} で投稿
+                  </a>
+                </div>
+              ) : (
+                <>
+                  <p class="tw__all-done" data-all-done>
+                    このトラックのトークは終了しました。感想はいつでも送れます。
+                  </p>
+                  <ol class="tw__talks">
+                    {track.talks.map((talk) => (
+                      <li class="tw__talk" data-talk data-starts={talk.starts} data-ends={talk.ends}>
+                        <p class="tw__talk-meta">
+                          <span class="tw__badge" data-badge />
+                          <time datetime={talk.starts_at}>{fmtTime(talk.starts_at)}</time>
+                          <span aria-hidden="true">–</span>
+                          <time datetime={talk.ends_at}>{fmtTime(talk.ends_at)}</time>
+                        </p>
+                        <h3 class="tw__talk-title">
+                          {talk.detail_url ? <a href={talk.detail_url}>{talk.title}</a> : talk.title}
+                        </h3>
+                        {talk.speaker && (
+                          <p class="tw__talk-speaker">
+                            {talk.speaker}
+                            {talk.twitter && <span class="tw__handle">@{talk.twitter}</span>}
+                          </p>
+                        )}
+                        <div class="tw__actions">
+                          <a class="btn tw__act tw__act--live" href={talk.intents.live} target="_blank" rel="noopener noreferrer">
+                            実況する
+                          </a>
+                          <a class="btn tw__act tw__act--thanks" href={talk.intents.thanks} target="_blank" rel="noopener noreferrer">
+                            感想を送る
+                          </a>
+                          <a
+                            class="btn btn--outline tw__act tw__act--question"
+                            href={talk.intents.question}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            質問する
+                          </a>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                  <button type="button" class="tw__more" data-more>
+                    終わったトークをすべて見る
+                  </button>
+                </>
+              )}
+            </section>
+          ))
+        }
+      </div>
+
+      <ul class="tw__guide">
+        {tweet.guide.map((g) => <li>{g}</li>)}
+      </ul>
+
+      <section class="card tw__general" aria-labelledby="general-title">
+        <h2 class="tw__track-title" id="general-title">
+          {tweet.general.title}
+          <span class="tw__tags">{general.hashtags}</span>
+        </h2>
+        <p class="tw__general-body">{tweet.general.body}</p>
+        <div class="tw__actions tw__actions--general">
+          <a class="btn tw__act" href={general.post_url} target="_blank" rel="noopener noreferrer">
+            {tweet.general.button}
+          </a>
+          <a class="tw__search" href={general.search_url} target="_blank" rel="noopener noreferrer">
+            <XIcon />
+            タイムラインを見る
+            <span class="tw__arrow" aria-hidden="true">
+              <ArrowOutwardIcon />
+            </span>
+          </a>
+        </div>
+      </section>
+
+      <p class="tw__note">{tweet.question_note}</p>
+
+      <section class="tw__speakers" id="speakers" aria-labelledby="speakers-title">
+        <h2 class="section-subtitle" id="speakers-title">{tweet.speakers.title}</h2>
+        <ul>
+          {tweet.speakers.items.map((s) => <li>{s}</li>)}
+        </ul>
+      </section>
+
+      <p class="tw__back"><a href="/">トップページへ戻る</a></p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // 現在時刻から各トークの状態（upcoming / now / past）を付け、「いま」か「次」と「直前に終わった」トークだけを見せる。
+  // 判定は 30 秒ごとと、タブに戻ってきたときに更新する。?now=10:45（イベント当日のその時刻）や ISO 日時で表示を確認できる。
+  const root = document.getElementById('tweet');
+  if (root) {
+    const eventDate = root.dataset.eventDate ?? '';
+    const params = new URLSearchParams(location.search);
+
+    const now = (): number => {
+      const p = params.get('now');
+      if (p) {
+        const m = p.match(/^(\d{1,2}):(\d{2})$/);
+        if (m && eventDate) {
+          return new Date(`${eventDate}T${m[1].padStart(2, '0')}:${m[2]}:00+09:00`).getTime();
+        }
+        const t = new Date(p).getTime();
+        if (!Number.isNaN(t)) return t;
+      }
+      return Date.now();
+    };
+
+    const update = () => {
+      const t = now();
+      root.querySelectorAll<HTMLElement>('[data-track]').forEach((track) => {
+        const talks = [...track.querySelectorAll<HTMLElement>('[data-talk]')];
+        let current: HTMLElement | undefined;
+        let next: HTMLElement | undefined;
+        let recent: HTMLElement | undefined;
+        for (const li of talks) {
+          const s = Number(li.dataset.starts);
+          const e = Number(li.dataset.ends);
+          const state = t < s ? 'upcoming' : t < e ? 'now' : 'past';
+          li.dataset.state = state;
+          if (state === 'now' && !current) current = li;
+          if (state === 'upcoming' && !next) next = li;
+          if (state === 'past') recent = li;
+        }
+        // 「いま」が無いときだけ「次」を出す。終わったものは直前の1件だけ出し、残りは「すべて見る」で開く
+        for (const li of talks) {
+          const isNext = !current && li === next;
+          li.toggleAttribute('data-next', isNext);
+          li.toggleAttribute('data-recent', li === recent);
+          const badge = li.querySelector<HTMLElement>('[data-badge]');
+          if (badge) {
+            badge.textContent = li.dataset.state === 'now' ? 'いま' : li.dataset.state === 'past' ? '終了' : isNext ? '次' : '';
+          }
+        }
+        const hiddenPast = talks.filter((li) => li.dataset.state === 'past' && li !== recent).length;
+        track.toggleAttribute('data-has-more', hiddenPast > 0);
+        track.dataset.state = current ? 'now' : next ? (recent ? 'break' : 'before') : talks.length ? 'after' : 'empty';
+      });
+    };
+
+    // 「終わったトークをすべて見る」
+    root.querySelectorAll<HTMLButtonElement>('[data-more]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const track = btn.closest<HTMLElement>('[data-track]');
+        if (!track) return;
+        const open = track.toggleAttribute('data-show-all');
+        btn.textContent = open ? '終わったトークをたたむ' : '終わったトークをすべて見る';
+      });
+    });
+
+    // ?track=a（会場の QR）でそのトラックを最上部に固定する
+    const key = params.get('track')?.toLowerCase();
+    const pinned = key ? root.querySelector<HTMLElement>(`[data-track="${CSS.escape(key)}"]`) : null;
+    if (pinned) {
+      pinned.classList.add('tw__track--pinned');
+      pinned.parentElement?.prepend(pinned);
+      root.classList.add('tw--pinned');
+    }
+
+    root.dataset.js = '';
+    update();
+    setInterval(update, 30_000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') update();
+    });
+  }
+</script>
+
+<style>
+  .tw__lead {
+    margin: 16px auto 32px;
+    max-width: 560px;
+    text-align: center;
+    font-size: 15px;
+    color: var(--c-text-muted);
+  }
+
+  /* ---- トラックのカード ---- */
+  .tw__tracks {
+    display: grid;
+    gap: 20px;
+  }
+  .tw__track {
+    padding: clamp(20px, 4vw, 32px) clamp(16px, 4vw, 32px);
+  }
+  .tw__track--pinned {
+    outline: 3px solid var(--c-pink);
+    outline-offset: -3px;
+  }
+  .tw__pinned-label {
+    display: none;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--c-pink);
+  }
+  .tw__track--pinned .tw__pinned-label {
+    display: block;
+  }
+  /* 固定表示のトラックがあるとき、ほかのトラックは控えめに */
+  .tw--pinned .tw__track:not(.tw__track--pinned) {
+    box-shadow: none;
+    border: 1px solid var(--c-line);
+  }
+
+  .tw__track-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--c-line);
+  }
+  .tw__track-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 0.06em;
+    color: var(--c-purple);
+    line-height: 1.3;
+  }
+  .tw__tags {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    color: var(--c-pink-dark);
+    white-space: nowrap;
+  }
+  .tw__search {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--c-purple-dark);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .tw__search:hover {
+    text-decoration: underline;
+  }
+  .tw__search :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+  .tw__arrow :global(svg) {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* ---- トーク ---- */
+  .tw__talks {
+    display: grid;
+    gap: 0;
+  }
+  .tw__talk {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--c-line);
+  }
+  .tw__talk:last-child {
+    border-bottom: 0;
+  }
+  .tw__talk-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--c-text-muted);
+  }
+  .tw__badge {
+    display: none;
+    padding: 1px 10px;
+    border-radius: 999px;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--c-white);
+    background: var(--c-purple);
+  }
+  .tw__badge:not(:empty) {
+    display: inline-block;
+  }
+  .tw__talk[data-state='now'] .tw__badge {
+    background: var(--c-pink);
+  }
+  .tw__talk[data-state='past'] .tw__badge {
+    background: var(--c-text-muted);
+  }
+  .tw__talk-title {
+    margin-top: 6px;
+    font-weight: 700;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .tw__talk-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .tw__talk-title a:hover {
+    text-decoration: underline;
+    color: var(--c-purple-dark);
+  }
+  .tw__talk-speaker {
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--c-text-muted);
+  }
+  .tw__handle {
+    margin-left: 8px;
+    font-size: 13px;
+  }
+
+  .tw__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .tw__act {
+    min-height: 48px;
+    padding-inline: 24px;
+    font-size: 15px;
+  }
+  .tw__act--question {
+    box-shadow: none;
+  }
+  /* 終わったトークの「感想を送る」は紫。実況（ピンク）と見分けがつくように */
+  .tw__act--thanks {
+    background: var(--c-purple);
+    box-shadow: 0 6px 18px rgba(133, 104, 205, 0.35);
+  }
+  .tw__act--thanks:hover {
+    background: var(--c-purple-dark);
+    box-shadow: 0 10px 24px rgba(133, 104, 205, 0.4);
+  }
+
+  /* ---- JS が動いたときだけの出し分け ---- */
+  /* 先のトークは「次」の1件だけ */
+  .tw[data-js] .tw__talk[data-state='upcoming']:not([data-next]) {
+    display: none;
+  }
+  /* 終わったトークは直前の1件だけ。「すべて見る」で全部 */
+  .tw[data-js] .tw__track:not([data-show-all]) .tw__talk[data-state='past']:not([data-recent]) {
+    display: none;
+  }
+  /* 進行中・次 → 実況する + 質問する。終了 → 感想を送る + 質問する */
+  .tw[data-js] .tw__talk:not([data-state='past']) .tw__act--thanks,
+  .tw[data-js] .tw__talk[data-state='past'] .tw__act--live {
+    display: none;
+  }
+  .tw[data-js] .tw__talk[data-state='past'] {
+    opacity: 0.85;
+  }
+  .tw[data-js] .tw__talk[data-state='past'][data-recent] {
+    opacity: 1;
+  }
+
+  .tw__more {
+    display: none;
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--c-purple-dark);
+    text-decoration: underline;
+  }
+  .tw[data-js] .tw__track[data-has-more] .tw__more {
+    display: inline-block;
+  }
+
+  .tw__all-done {
+    display: none;
+    margin-top: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--c-text-muted);
+  }
+  .tw[data-js] .tw__track[data-state='after'] .tw__all-done {
+    display: block;
+  }
+
+  .tw__empty {
+    padding-top: 18px;
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    font-size: 14px;
+    color: var(--c-text-muted);
+  }
+
+  /* ---- ガイド・全体用・注意書き ---- */
+  .tw__guide {
+    margin: 32px auto 0;
+    max-width: 620px;
+    display: grid;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .tw__guide li {
+    position: relative;
+    padding-left: 22px;
+  }
+  .tw__guide li::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 0.65em;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c-pink);
+  }
+
+  .tw__general {
+    margin-top: 32px;
+    padding: clamp(20px, 4vw, 32px) clamp(16px, 4vw, 32px);
+  }
+  .tw__general-body {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--c-text-muted);
+  }
+  .tw__actions--general {
+    align-items: center;
+    gap: 10px 20px;
+  }
+
+  .tw__note {
+    margin: 28px auto 0;
+    max-width: 620px;
+    padding: 14px 18px;
+    border-radius: var(--radius-sm);
+    background: var(--c-bg-lavender);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .tw__speakers {
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--c-line);
+  }
+  .tw__speakers ul {
+    margin: 20px auto 0;
+    max-width: 620px;
+    display: grid;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .tw__speakers li {
+    position: relative;
+    padding-left: 22px;
+  }
+  .tw__speakers li::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 0.65em;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c-purple);
+  }
+
+  .tw__back {
+    margin-top: 40px;
+    text-align: center;
+    font-size: 14px;
+  }
+  .tw__back a {
+    color: var(--c-purple);
+  }
+
+  @media (max-width: 600px) {
+    .tw__lead {
+      text-align: left;
+    }
+    .tw__track-head {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .tw__actions .tw__act {
+      flex: 1 1 100%;
+    }
+    .tw__actions--general .tw__act {
+      flex: 1 1 100%;
+    }
+  }
+</style>

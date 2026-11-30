@@ -40,6 +40,28 @@ export interface RecruitItem {
   wide?: boolean;
 }
 
+/** 実況ページのトラック。track はタイムテーブルのトラック名、tag はトラックのハッシュタグ（# 無し）、key は ?track= の値 */
+export interface TweetTrackConfig {
+  key: string;
+  track: string;
+  label: string;
+  tag: string;
+}
+
+export interface TweetConfig {
+  title: string;
+  lead: string;
+  /** 共通ハッシュタグ（# 無し） */
+  hashtag: string;
+  tracks: TweetTrackConfig[];
+  /** 投稿画面に入れるトーク名の最大文字数 */
+  title_max: number;
+  general: { title: string; body: string; button: string };
+  guide: string[];
+  question_note: string;
+  speakers: { title: string; items: string[] };
+}
+
 export interface SiteConfig {
   url: string;
   event: {
@@ -84,6 +106,8 @@ export interface SiteConfig {
     tickets: boolean;
     timetable_section: boolean;
     timetable: boolean;
+    /** ナビの「実況」リンク（/tweet/ ページ自体は常に生成） */
+    tweet: boolean;
   };
   preview?: { dummy_data?: boolean };
   timetable: {
@@ -93,6 +117,8 @@ export interface SiteConfig {
     button_internal: string;
     note?: string;
   };
+  /** 実況ページ（/tweet/）。lib/tweet.ts 参照 */
+  tweet: TweetConfig;
   news: { limit: number };
   note_articles: { limit: number; more_label?: string };
   message: {

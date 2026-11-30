@@ -62,6 +62,11 @@ analytics:
 # UTM の付け方は docs/utm.md を参照。
 redirects:
   flyer: "/?utm_source=flyer&utm_medium=qr&utm_campaign=cfp"
+  # 実況ページ（/tweet/）の QR 用。会場の各トラックの部屋・スクリーンに貼る。track= でそのトラックを最上部に固定表示する
+  tweet: "/tweet/?utm_source=qr&utm_medium=venue&utm_campaign=tweet"
+  tweet-a: "/tweet/?track=a&utm_source=qr&utm_medium=venue&utm_campaign=tweet"
+  tweet-b: "/tweet/?track=b&utm_source=qr&utm_medium=venue&utm_campaign=tweet"
+  tweet-c: "/tweet/?track=c&utm_source=qr&utm_medium=venue&utm_campaign=tweet"
 
 # セクションの表示 / 非表示（true で表示）。非表示にするとナビのリンクも消えます。
 sections:
@@ -76,6 +81,7 @@ sections:
   individual_sponsors: true   # 個人スポンサー（fortee のスポンサーのうち individual_sponsors.plans のプラン）
   staff: true                 # スタッフ（fortee ＋ staff.yaml）
   timetable: false            # ナビの「タイムテーブル」リンク（/timetable/ ページ自体は生成されます）
+  tweet: false                # ナビの「実況」リンク（/tweet/ ページ自体は生成されます。当日 true にする想定）
 
 # 開発サーバー（npm run dev / docker compose up）でのみ有効な見た目確認用の設定。
 # dummy_data: true にすると、サイト内タイムテーブルの空き枠（45分枠 / 20分枠 / LT など）をグレーの仮トークで埋めて
@@ -100,6 +106,53 @@ timetable:
   button_internal: "タイムテーブルを見る"
   # サイト内タイムテーブルページ（/timetable/）の表の上に出す但し書き。空にすると出ません
   note: "※タイムテーブルは予告なく変更になる可能性があります。"
+
+# 実況ページ（/tweet/）。初参加の人がハッシュタグを打たずに実況・質問・感想を投稿できるようにするページ。
+# トークのデータはサイト内タイムテーブルと同じ（timetable.mode / timetable.yaml / fortee）。
+# ボタンを押すと X の投稿画面がハッシュタグ・トーク名入りで開く。「質問する」「感想を送る」だけ登壇者のメンションが付く
+# （共感の実況にまで毎回メンションが付くと登壇者が混乱するため）。
+# 会場の部屋に貼る QR は /go/tweet-a/ など（redirects）。?track=a でそのトラックが最上部に固定される。
+# 見た目の確認は ?now=10:45 のように時刻を付けると、その時刻の表示（いまのトーク / 終わったトーク）になる。
+tweet:
+  title: "実況・感想を投稿する"
+  lead: "ボタンを押すと、ハッシュタグとトーク名が入った投稿画面が開きます。一言からのつぶやきだけでも大丈夫です！"
+  # 共通ハッシュタグ（# 無し）。トラックのタグと組み合わせて「#phpkansai #a」になる
+  hashtag: "phpkansai"
+  # トラック。track はタイムテーブル（timetable.yaml / fortee）のトラック名、tag はトラックのハッシュタグ（# 無し）、key は ?track= の値
+  tracks:
+    - key: a
+      track: "Track A"
+      label: "トラックA"
+      tag: "a"
+    - key: b
+      track: "Track B"
+      label: "トラックB"
+      tag: "b"
+    - key: c
+      track: "Track C"
+      label: "トラックC"
+      tag: "c"
+  # 投稿画面に入れるトーク名の最大文字数（長いタイトルは … で切る。X は全角 140 字まで）
+  title_max: 50
+  # 全体用（会場の様子・懇親会など。トラックのタグを付けない）
+  general:
+    title: "会場の様子・休憩中・懇親会"
+    body: "会場の様子などトークに関わらない投稿は #phpkansai だけでぜひ！「会場に着きました」といった投稿も立派な実況です。"
+    button: "会場の様子を投稿"
+  # はじめての人向けの短いガイド（1要素 = 1項目。長くしない）
+  guide:
+    - "「なるほど」「メモ：〜」の一言で十分です。感想の一言が、登壇者にはいちばんうれしいものです。"
+    - "ハッシュタグはボタンを押すと自動で入ります。そのまま文を書いて投稿しましょう"
+    - "スライドの撮影は登壇者の案内に従ってください。案内がなければ写真は控えて、文字でもりあげましょう。"
+  # 「質問する」ボタンの注意書き（Ask the Speaker を優先してもらう）
+  question_note: "質問は、トーク後に登壇者と直接話せる Ask the Speaker で聞くのがいちばんです。話しかける勇気が出ないときは「質問する」からポストで。登壇者にメンションが付きます。"
+  # ページ末尾「登壇者の方へ」（1要素 = 1項目）。登壇者案内から /tweet/#speakers で直接飛べる
+  speakers:
+    title: "登壇者の方へ"
+    items:
+      - "トークの冒頭で、スライドの撮影や SNS 投稿の可否を一言ご案内ください。可の場合は表紙に「撮影 OK」と入れておくと、参加者が迷いません。"
+      - "表紙や締めのスライドにトラックのハッシュタグ（#phpkansai #a など）とご自身の X アカウントを入れておくと、実況が集まりやすくなります。"
+      - "トーク後にトラックのハッシュタグを検索すると、感想や質問が読めます。「質問する」「感想を送る」からの投稿にはメンションが付きます。"
 
 news:
   # トップページに表示する最大件数
