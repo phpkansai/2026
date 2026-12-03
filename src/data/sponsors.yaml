@@ -59,6 +59,7 @@
 - name: "有限会社咲楽屋"
   tier: silver
   url: "https://www.sacraya.co.jp"
+  logo: "sacraya.png"
 
 # --- ブロンズ ---
 - name: "VAddy"
@@ -113,3 +114,8 @@
 - name: "HACK.BAR京都店"
   tier: bronze
   url: "https://kyoto.hack.bar/"
+  logo: "hackbar.png"
+
+- name: "株式会社カーネクスト"
+  tier: bronze
+  url: "https://carnext.jp/"
