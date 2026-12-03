@@ -1,7 +1,7 @@
 ---
 /**
  * スポンサー一覧。fortee のスポンサーAPI（プランごと）をランクに振り分けて表示する。
- * sponsors.yaml は fortee にロゴが無いときのロゴ補完と、fortee 未登録のスポンサーの追加に使う。
+ * sponsors.yaml は ロゴの指定（logo があれば fortee のロゴより優先）と、fortee 未登録のスポンサーの追加に使う。
  * 個人スポンサーのプラン（site.yaml の individual_sponsors.plans）はここでは表示しない（IndividualSponsors.astro）。
  */
 import { Image } from 'astro:assets';
@@ -56,9 +56,14 @@ for (const plan of plans) {
     const key = normalizeName(s.name);
     const local = localByName.get(key);
     if (local) usedLocal.add(key);
-    const logo = s.avatar ? undefined : localLogo(local?.logo, s.name);
-    if (!s.avatar && !logo) continue;
-    tierItems.get(tier.id)!.push({ name: s.name, url: s.url || local?.url, logoUrl: s.avatar, logo });
+    // sponsors.yaml に logo があればそれを優先し、無ければ fortee のロゴを使う
+    const logo = local?.logo ? localLogo(local.logo, s.name) : undefined;
+    const logoUrl = logo ? undefined : s.avatar || undefined;
+    if (!logo && !logoUrl) {
+      if (!local?.logo) localLogo(undefined, s.name); // 警告だけ出す
+      continue;
+    }
+    tierItems.get(tier.id)!.push({ name: s.name, url: s.url || local?.url, logoUrl, logo });
   }
 }
 
