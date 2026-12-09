@@ -119,3 +119,14 @@
 - name: "株式会社カーネクスト"
   tier: bronze
   url: "https://carnext.jp/"
+
+- name: "株式会社Grape Marketing"
+  tier: bronze
+  url: "https://grape-m.co.jp/"
+  logo: "grapemarketing.png"
+
+- name: "MagicPod"
+  tier: bronze
+  url: "https://magicpod.com/"
+  logo: "magicpod.png"
+  
