@@ -1,0 +1,1157 @@
+---
+/**
+ * 招待ランチセッションの特設ページ（/lunch-session/）。カンファレンスのチケット（Peatix）を買ってもらうための LP。
+ * 構成：ヒーロー（登壇者の顔入り） → 登壇者 → CTA → 何を話すか → なぜこの話を → こんな人に → 開催情報と CTA。
+ *   「売り物（人）を先に、理屈（背景）を後に」の順。スマホではヒーローの CTA が画面外に出たら、下に固定のチケット購入バーを出す。
+ * 文言はすべて src/data/lunch-session.yaml。日時・会場・価格・Peatix の URL は site.yaml から参照する。
+ * 登壇者画像は src/assets/lunch-session/<key>.* → yaml の image（URL） → 頭文字の丸、の順で表示する（同フォルダの README 参照）。
+ */
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Cloud from '../components/Cloud.astro';
+import ArrowOutwardIcon from '../components/icons/ArrowOutwardIcon.astro';
+import XIcon from '../components/icons/XIcon.astro';
+import { site, lunchSession as ls } from '../lib/data';
+import { lunchSessionImages } from '../lib/assets';
+import { twitterHandle } from '../lib/people';
+
+const { event, venue, tickets } = site;
+const peatix = tickets.peatix_url?.trim() ?? '';
+// Peatix の URL が未設定のあいだはトップのチケットセクションへ飛ばす
+const ctaHref = peatix || '/#tickets';
+const ctaExternal = Boolean(peatix);
+const ctaNote = ls.cta.note.replace('{price}', tickets.regular.price);
+const venueShort = venue.name.replace(/\s*\d+号館$/, '');
+
+/** src/assets/lunch-session/ から拡張子違いを含めて探す */
+function findImage(key: string) {
+  for (const ext of ['png', 'jpg', 'jpeg', 'webp', 'svg', 'gif']) {
+    const img = lunchSessionImages.get(`${key}.${ext}`);
+    if (img) return img;
+  }
+  return undefined;
+}
+
+const speakers = ls.speakers.items.map((s) => ({
+  ...s,
+  localImage: findImage(s.key),
+  handle: twitterHandle(undefined, s.x),
+  initial: s.name.trim().charAt(0),
+}));
+
+/** "\n" 区切りの見出しを <br> 入りで出すための分割 */
+const lines = (text: string) => text.split('\n');
+
+const facts = [event.date_label, venueShort, ...ls.hero.facts];
+---
+
+<Base title={ls.title} subpage description={ls.description}>
+  <!-- ヒーロー：誰が・何を・いつ を 1 画面で -->
+  <section class="hero" id="hero">
+    <Cloud class="hero__cloud hero__cloud--1" dim />
+    <Cloud class="hero__cloud hero__cloud--2" dim flip />
+    <div class="container hero__inner">
+      <p class="hero__eyebrow">{ls.hero.eyebrow}</p>
+      <h1 class="hero__title">
+        {lines(ls.hero.title).map((seg) => <span class="hero__seg">{seg}</span>)}
+      </h1>
+      <div class="hero__lead">
+        {ls.hero.lead.map((p) => <p>{p}</p>)}
+      </div>
+
+      <ul class="strip" aria-label="登壇者">
+        {
+          speakers.map((s) => (
+            <li class="strip__item">
+              <a class="strip__link" href="#speakers">
+                <span class="strip__avatar">
+                  {s.localImage ? (
+                    <Image src={s.localImage} alt="" width={200} height={200} />
+                  ) : s.image ? (
+                    <img src={s.image} alt="" width="100" height="100" loading="eager" decoding="async" />
+                  ) : (
+                    <span class="strip__initial" aria-hidden="true">{s.initial}</span>
+                  )}
+                </span>
+                <span class="strip__name">{s.name}</span>
+                <span class="strip__role">{s.short_role}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <ul class="hero__facts" aria-label="開催情報">
+        {facts.map((f) => <li>{f}</li>)}
+      </ul>
+
+      <div class="cta cta--hero" id="hero-cta">
+        <a class="btn btn--lg cta__btn" href={ctaHref} target={ctaExternal ? '_blank' : undefined} rel={ctaExternal ? 'noopener noreferrer' : undefined}>
+          {ls.cta.button}
+          <span class="icon"><ArrowOutwardIcon /></span>
+        </a>
+        <p class="cta__note cta__note--light">{ctaNote}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 登壇者：3 人がどれだけ「普段聴けない」人かを立てる -->
+  <section class="section section--pink block" id="speakers">
+    <Cloud class="block__cloud block__cloud--right" color="#f6e0f6" />
+    <div class="container">
+      <p class="label">{ls.speakers.label}</p>
+      <h2 class="heading">
+        {lines(ls.speakers.title).map((line, i) => (<>{i > 0 && <br />}{line}</>))}
+      </h2>
+      {ls.speakers.lead && <p class="lead">{ls.speakers.lead}</p>}
+      <ul class="speakers">
+        {
+          speakers.map((s) => (
+            <li class="speaker card">
+              <span class="speaker__avatar">
+                {s.localImage ? (
+                  <Image src={s.localImage} alt="" width={320} height={320} />
+                ) : s.image ? (
+                  <img src={s.image} alt="" width="160" height="160" loading="lazy" decoding="async" />
+                ) : (
+                  <span class="speaker__initial" aria-hidden="true">{s.initial}</span>
+                )}
+              </span>
+              <p class="speaker__role">{s.role}</p>
+              <h3 class="speaker__name">{s.name}</h3>
+              {s.handle && (
+                <a class="speaker__x" href={s.x} target="_blank" rel="noopener noreferrer">
+                  <span class="speaker__x-icon"><XIcon /></span>@{s.handle}
+                </a>
+              )}
+              {s.catch && <p class="speaker__catch">{s.catch}</p>}
+              <div class="speaker__bio">
+                {s.bio.map((line) => <p>{line}</p>)}
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+
+      <!-- 中腹 CTA：登壇者を見終えた直後。補足の文言は cta.note と共通 -->
+      <div class="cta cta--mid">
+        {ls.speakers.closing && <p class="cta__lead">{ls.speakers.closing}</p>}
+        <a class="btn btn--lg cta__btn" href={ctaHref} target={ctaExternal ? '_blank' : undefined} rel={ctaExternal ? 'noopener noreferrer' : undefined}>
+          {ls.cta.button}
+          <span class="icon"><ArrowOutwardIcon /></span>
+        </a>
+        <p class="cta__note">{ctaNote}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 何を話すか -->
+  <section class="section section--purple block" id="topics">
+    <Cloud class="block__cloud block__cloud--left" dim />
+    <div class="container">
+      {ls.topics.label && <p class="label label--white">{ls.topics.label}</p>}
+      <h2 class="heading heading--white">{ls.topics.title}</h2>
+      <ol class="topics">
+        {
+          ls.topics.items.map((t, i) => (
+            <li class="topics__item">
+              <span class="topics__num" aria-hidden="true">0{i + 1}</span>
+              <h3 class="topics__title">{t.title}</h3>
+              <p class="topics__body">{t.body}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="format">
+        <strong class="format__title">{ls.topics.format.title}</strong>
+        <p class="format__body">{ls.topics.format.body}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- なぜ、この話を（背景。短く） -->
+  <section class="section section--lavender block" id="background">
+    <div class="container--narrow">
+      <p class="label">{ls.background.label}</p>
+      <h2 class="heading">
+        {lines(ls.background.title).map((line, i) => (<>{i > 0 && <br />}{line}</>))}
+      </h2>
+      <ol class="steps">
+        {
+          ls.background.steps.map((s, i) => (
+            <li class="steps__item">
+              <span class="steps__num" aria-hidden="true">{i + 1}</span>
+              <div>
+                <h3 class="steps__title">{s.title}</h3>
+                <p class="steps__body">{s.body}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="closing">
+        {ls.background.closing.map((p) => <p>{p}</p>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- こんな人に：購買直前の自己判定 -->
+  <section class="section section--pink block" id="audience">
+    <Cloud class="block__cloud block__cloud--right block__cloud--low" color="#f6e0f6" />
+    <div class="container--narrow">
+      <p class="label">{ls.audience.label}</p>
+      <h2 class="heading">{ls.audience.title}</h2>
+      <ul class="audience">
+        {ls.audience.items.map((item) => <li>{item}</li>)}
+      </ul>
+
+      <!-- 対象で「自分だ」と思った人がその場で押せるように、ここにもボタンを置く（PC では固定バーが出ないため） -->
+      <div class="cta cta--mid">
+        <a class="btn btn--lg cta__btn" href={ctaHref} target={ctaExternal ? '_blank' : undefined} rel={ctaExternal ? 'noopener noreferrer' : undefined}>
+          {ls.cta.button}
+          <span class="icon"><ArrowOutwardIcon /></span>
+        </a>
+        <p class="cta__note">{ctaNote}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 開催情報と最終 CTA -->
+  <section class="section section--pink block block--last" id="info">
+    <Cloud class="block__cloud block__cloud--left" color="#f6e0f6" />
+    <div class="container--narrow">
+      <div class="card info">
+        <p class="label">{ls.info.label}</p>
+        <h2 class="heading">
+          {lines(ls.info.title).map((line, i) => (<>{i > 0 && <br />}{line}</>))}
+        </h2>
+        <!-- 項目名・並び・地図はトップページの「会場・アクセス」カード（Overview.astro）に揃える -->
+        <dl class="info__list">
+          <div class="info__row">
+            <dt>開催日時</dt>
+            <dd>
+              <strong>{event.date_label}</strong>
+            </dd>
+          </div>
+          <div class="info__row">
+            <dt>{ls.info.time_label}</dt>
+            <dd>{ls.info.time}</dd>
+          </div>
+          <div class="info__row">
+            <dt>開催場所</dt>
+            <dd>
+              <strong>{venue.name}</strong>
+              <br />
+              <strong>
+                {venue.postal}　{venue.address}
+              </strong>
+              <p class="info__access">{venue.access.trim()}</p>
+            </dd>
+          </div>
+          <div class="info__row">
+            <dt>{ls.info.format_label}</dt>
+            <dd>{ls.info.format}</dd>
+          </div>
+          <div class="info__row">
+            <dt>参加費</dt>
+            <dd>
+              カンファレンスの入場チケット（{tickets.regular.title} {tickets.regular.price}）に含まれます
+            </dd>
+          </div>
+          {
+            ls.info.bento && (
+              <div class="info__row">
+                <dt>{ls.info.bento_label}</dt>
+                <dd>{ls.info.bento}</dd>
+              </div>
+            )
+          }
+        </dl>
+        <div class="info__map">
+          <iframe
+            src={venue.map_embed_url}
+            title={`${venue.name}の地図`}
+            loading="lazy"
+            allowfullscreen
+            referrerpolicy="no-referrer-when-downgrade"
+          />
+        </div>
+        <p class="info__maplink">
+          <a href={venue.map_link_url} target="_blank" rel="noopener noreferrer">
+            Googleマップで開く
+          </a>
+        </p>
+        <div class="info__body">
+          {ls.info.body.map((p) => <p>{p}</p>)}
+        </div>
+
+        <div class="cta cta--last">
+          {
+            peatix ? (
+              <a class="btn btn--lg cta__btn" href={peatix} target="_blank" rel="noopener noreferrer">
+                {ls.cta.button}
+                <span class="icon"><ArrowOutwardIcon /></span>
+              </a>
+            ) : (
+              <p class="info__sale-notice">{tickets.sale_notice}</p>
+            )
+          }
+          {
+            ls.info.invite_note && (
+              <p class="info__invite">
+                {ls.info.invite_note}
+                <a href={tickets.invite.page} target="_blank" rel="noopener noreferrer">{tickets.invite.link_label}</a>
+              </p>
+            )
+          }
+        </div>
+        {ls.info.notice && <p class="info__notice">{ls.info.notice}</p>}
+      </div>
+      <p class="back"><a href="/">トップページへ戻る</a></p>
+    </div>
+  </section>
+
+  <!-- スマホ用の固定チケット購入バー。ヒーローの CTA が画面外に出たら表示し、最下部の CTA が見えたら隠す -->
+  <div class="sticky-cta" id="sticky-cta" hidden>
+    <a class="btn sticky-cta__btn" href={ctaHref} target={ctaExternal ? '_blank' : undefined} rel={ctaExternal ? 'noopener noreferrer' : undefined}>
+      {ls.cta.button_short}
+      <span class="icon icon--sm"><ArrowOutwardIcon /></span>
+    </a>
+  </div>
+</Base>
+
+<script>
+  const bar = document.getElementById('sticky-cta');
+  const heroCta = document.getElementById('hero-cta');
+  const lastCta = document.querySelector('.cta--last');
+  if (bar && heroCta && lastCta && 'IntersectionObserver' in window) {
+    let heroVisible = true;
+    let lastVisible = false;
+    const update = () => {
+      bar.hidden = heroVisible || lastVisible;
+    };
+    new IntersectionObserver(
+      ([e]) => {
+        heroVisible = e.isIntersecting;
+        update();
+      },
+      { threshold: 0 },
+    ).observe(heroCta);
+    new IntersectionObserver(
+      ([e]) => {
+        lastVisible = e.isIntersecting;
+        update();
+      },
+      { threshold: 0 },
+    ).observe(lastCta);
+  }
+</script>
+
+<style>
+  .icon {
+    display: inline-flex;
+    width: 22px;
+    height: 22px;
+  }
+
+  .icon--sm {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* ---- CTA 共通 ---- */
+  .cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .cta__btn {
+    min-width: min(320px, 100%);
+    white-space: nowrap;
+  }
+
+  .cta__lead {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--c-purple-dark);
+  }
+
+  .cta__note {
+    max-width: 36em;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--c-text-muted);
+  }
+
+  .cta__note--light {
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .cta--hero {
+    margin-top: 8px;
+  }
+
+  .cta--mid {
+    margin-top: 44px;
+    gap: 14px;
+  }
+
+  .cta--last {
+    margin-top: 32px;
+  }
+
+  /* ---- ヒーロー ---- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(48px, 7vw, 88px) 0 clamp(56px, 8vw, 96px);
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(255, 77, 139, 0.28), transparent 55%),
+      linear-gradient(160deg, var(--c-purple-deep) 0%, var(--c-purple-dark) 55%, var(--c-purple) 100%);
+    color: var(--c-white);
+    text-align: center;
+  }
+
+  .hero :global(.hero__cloud) {
+    width: clamp(180px, 22vw, 320px);
+  }
+  .hero :global(.hero__cloud--1) {
+    left: -4%;
+    top: 8%;
+  }
+  .hero :global(.hero__cloud--2) {
+    right: -3%;
+    bottom: 6%;
+  }
+
+  .hero__inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .hero__eyebrow {
+    display: inline-block;
+    padding: 6px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 999px;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+  }
+
+  .hero__title {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: clamp(32px, 5vw, 56px);
+    line-height: 1.35;
+    letter-spacing: 0.04em;
+    text-shadow: 0 4px 24px rgba(43, 37, 56, 0.25);
+  }
+
+  /* 見出しは \n 区切りの語句を inline-block にし、語句の途中（「歴/史」など）で折れないようにする */
+  .hero__seg {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .hero__lead {
+    max-width: 38em;
+    font-size: clamp(14px, 1.6vw, 16px);
+    line-height: 2;
+    opacity: 0.95;
+  }
+
+  /* 登壇者ストリップ（顔 3 つ＋名前＋肩書き） */
+  .strip {
+    display: flex;
+    justify-content: center;
+    gap: clamp(20px, 4vw, 48px);
+    margin-top: 6px;
+  }
+
+  .strip__link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    color: var(--c-white);
+  }
+
+  .strip__avatar {
+    display: grid;
+    place-items: center;
+    width: clamp(84px, 10vw, 112px);
+    height: clamp(84px, 10vw, 112px);
+    margin-bottom: 6px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.85), 0 10px 28px rgba(43, 37, 56, 0.35);
+    transition: transform 0.15s;
+  }
+
+  .strip__link:hover .strip__avatar {
+    transform: scale(1.06);
+  }
+
+  .strip__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .strip__initial {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 40px;
+  }
+
+  .strip__name {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: 0.04em;
+  }
+
+  .strip__role {
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.85;
+  }
+
+  .hero__facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .hero__facts li {
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+
+  /* ---- 各セクション共通 ---- */
+  .section--lavender {
+    background: var(--c-bg-lavender);
+  }
+
+  .block :global(.block__cloud) {
+    width: 320px;
+    top: 10%;
+  }
+  .block :global(.block__cloud--right) {
+    right: -90px;
+  }
+  .block :global(.block__cloud--left) {
+    left: -90px;
+    top: auto;
+    bottom: 8%;
+  }
+  .block :global(.block__cloud--low) {
+    top: auto;
+    bottom: 6%;
+  }
+
+  .label {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.16em;
+    text-align: center;
+    color: var(--c-pink);
+  }
+
+  .label--white {
+    color: #ffd1e2;
+  }
+
+  .heading {
+    margin-top: 10px;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: clamp(22px, 3.4vw, 32px);
+    line-height: 1.45;
+    letter-spacing: 0.06em;
+    text-align: center;
+    color: var(--c-purple);
+  }
+
+  .heading--white {
+    color: var(--c-white);
+  }
+
+  .lead {
+    max-width: 38em;
+    margin: 20px auto 0;
+    font-size: 15px;
+    line-height: 2;
+    text-align: center;
+  }
+
+  /* ---- 登壇者 ---- */
+  .speakers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    margin-top: 40px;
+  }
+
+  .speaker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 40px 28px 36px;
+  }
+
+  .speaker__avatar {
+    display: grid;
+    place-items: center;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--c-bg-lavender);
+    box-shadow: 0 0 0 6px var(--c-bg-pink);
+  }
+
+  .speaker__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .speaker__initial {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 64px;
+    color: var(--c-purple);
+  }
+
+  .speaker__role {
+    margin-top: 22px;
+    padding: 4px 16px;
+    border-radius: 999px;
+    background: var(--c-pink);
+    color: var(--c-white);
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+  }
+
+  .speaker__name {
+    margin-top: 12px;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 0.06em;
+    color: var(--c-text);
+  }
+
+  .speaker__x {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--c-text-muted);
+    text-decoration: none;
+  }
+
+  .speaker__x:hover {
+    color: var(--c-purple);
+    text-decoration: underline;
+  }
+
+  .speaker__x-icon {
+    display: inline-flex;
+    width: 14px;
+    height: 14px;
+  }
+
+  .speaker__catch {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 2px solid var(--c-line);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--c-purple-dark);
+    text-align: left;
+  }
+
+  .speaker__bio {
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.9;
+    color: var(--c-text-muted);
+    text-align: left;
+  }
+
+  .speaker__bio p + p {
+    margin-top: 0.4em;
+  }
+
+  /* ---- 何を話すか：3カード ---- */
+  .topics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 44px;
+  }
+
+  .topics__item {
+    position: relative;
+    padding: 36px 28px 32px;
+    background: var(--c-white);
+    color: var(--c-text);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  .topics__num {
+    display: block;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 40px;
+    line-height: 1;
+    color: var(--c-pink);
+  }
+
+  .topics__title {
+    margin-top: 14px;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 20px;
+    line-height: 1.45;
+    color: var(--c-purple);
+  }
+
+  .topics__body {
+    margin-top: 12px;
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  /* 形式：テーマと同格に目立たせる（差別化要素なので） */
+  .format {
+    max-width: 760px;
+    margin: 32px auto 0;
+    padding: 22px 28px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.1);
+    text-align: center;
+  }
+
+  .format__title {
+    display: inline-block;
+    padding: 2px 14px;
+    border-radius: 999px;
+    background: var(--c-white);
+    color: var(--c-purple);
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+  }
+
+  .format__body {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  /* ---- なぜ、この話を：ステップ ---- */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    margin-top: 36px;
+  }
+
+  .steps__item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 20px;
+    padding-bottom: 28px;
+  }
+
+  .steps__item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 23px;
+    top: 48px;
+    bottom: 0;
+    width: 2px;
+    background: var(--c-line);
+  }
+
+  .steps__num {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--c-purple);
+    color: var(--c-white);
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 20px;
+  }
+
+  .steps__item:last-child .steps__num {
+    background: var(--c-pink);
+  }
+
+  .steps__title {
+    padding-top: 10px;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--c-text);
+  }
+
+  .steps__body {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--c-text-muted);
+  }
+
+  .closing {
+    padding: 20px 24px;
+    border-left: 4px solid var(--c-pink);
+    background: var(--c-white);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 17px;
+    line-height: 1.8;
+    color: var(--c-purple-dark);
+  }
+
+  .closing p + p {
+    margin-top: 0.6em;
+  }
+
+  /* ---- こんな人に ---- */
+  .audience {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 36px;
+  }
+
+  .audience li {
+    position: relative;
+    padding: 16px 20px 16px 56px;
+    background: var(--c-white);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.8;
+  }
+
+  .audience li::before {
+    content: '✓';
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--c-pink);
+    color: var(--c-white);
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  /* ---- 開催情報（表・地図の見た目はトップの Overview.astro の会場カードと同じ値） ---- */
+  .info__list {
+    margin-top: 28px;
+    border-top: 1px solid var(--c-line);
+  }
+
+  .info__row {
+    display: grid;
+    grid-template-columns: 8em 1fr;
+    gap: 6px 24px;
+    padding: 18px 4px;
+    border-bottom: 1px solid var(--c-line);
+    font-size: 16px;
+  }
+
+  .info__row dt {
+    font-weight: 700;
+    color: var(--c-purple);
+    text-align: right;
+    padding-top: 2px;
+  }
+
+  .info__access {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--c-text-muted);
+  }
+
+  .info__map {
+    margin-top: 32px;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: #eee;
+  }
+
+  .info__map iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .info__maplink {
+    margin-top: 10px;
+    text-align: right;
+    font-size: 12px;
+  }
+
+  .info__maplink a {
+    color: var(--c-purple);
+  }
+
+  .info__body {
+    margin-top: 28px;
+    font-size: 15px;
+    line-height: 2;
+  }
+
+  .info__body p + p {
+    margin-top: 0.8em;
+  }
+
+  .info__sale-notice {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 16px;
+  }
+
+  .info__invite {
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--c-text-muted);
+  }
+
+  .info__invite a {
+    margin-left: 0.4em;
+    color: var(--c-purple);
+    white-space: nowrap;
+  }
+
+  .info__notice {
+    margin-top: 28px;
+    padding: 14px 18px;
+    background: var(--c-bg-pink);
+    border-left: 4px solid var(--c-pink);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--c-text-muted);
+  }
+
+  .back {
+    margin-top: 32px;
+    text-align: center;
+    font-size: 14px;
+  }
+  .back a {
+    color: var(--c-purple);
+  }
+
+  /* ---- スマホ用の固定チケット購入バー（PC では出さない） ---- */
+  .sticky-cta {
+    display: none;
+  }
+
+  /* ---- タブレット ---- */
+  @media (max-width: 800px) {
+    .topics,
+    .speakers {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .sticky-cta {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      display: flex;
+      justify-content: center;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 -6px 24px rgba(75, 54, 137, 0.18);
+    }
+
+    .sticky-cta[hidden] {
+      display: none;
+    }
+
+    .sticky-cta__btn {
+      width: 100%;
+      max-width: 480px;
+      min-height: 48px;
+      font-size: 16px;
+    }
+  }
+
+  /* ---- スマホ ---- */
+  @media (max-width: 600px) {
+    .hero {
+      text-align: left;
+    }
+    .hero__inner {
+      align-items: flex-start;
+      gap: 18px;
+    }
+    /* 語句単位で折り返すので、いちばん長い語句（現在は「PHPの中の人に聞く、」）が 1 行に収まるサイズにする */
+    .hero__title {
+      font-size: clamp(26px, 7.5vw, 32px);
+    }
+    .hero__lead {
+      font-size: 14px;
+      line-height: 1.9;
+    }
+    .strip {
+      width: 100%;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .strip__item {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .strip__avatar {
+      width: clamp(72px, 22vw, 92px);
+      height: clamp(72px, 22vw, 92px);
+    }
+    .strip__name {
+      font-size: 14px;
+    }
+    .strip__role {
+      font-size: 11px;
+      text-align: center;
+    }
+    .hero__facts {
+      justify-content: flex-start;
+    }
+    .cta--hero {
+      width: 100%;
+      align-items: stretch;
+      text-align: left;
+    }
+    .cta--hero .cta__btn {
+      width: 100%;
+      font-size: 15px;
+      padding-inline: 24px;
+    }
+    .hero :global(.hero__cloud) {
+      width: 44vw;
+    }
+
+    .heading br {
+      display: none;
+    }
+    .heading,
+    .label,
+    .lead {
+      text-align: left;
+    }
+
+    .cta__btn {
+      width: 100%;
+      font-size: 15px;
+      padding-inline: 24px;
+    }
+
+    .speaker {
+      padding: 32px 22px 30px;
+    }
+    .speaker__avatar {
+      width: 128px;
+      height: 128px;
+    }
+
+    .topics__item {
+      padding: 28px 22px 26px;
+    }
+    .format {
+      padding: 18px 20px;
+      text-align: left;
+    }
+
+    .steps__item {
+      grid-template-columns: 40px 1fr;
+      gap: 14px;
+    }
+    .steps__item:not(:last-child)::before {
+      left: 19px;
+      top: 40px;
+    }
+    .steps__num {
+      width: 40px;
+      height: 40px;
+      font-size: 17px;
+    }
+    .steps__title {
+      padding-top: 6px;
+      font-size: 16px;
+    }
+    .closing {
+      font-size: 15px;
+    }
+
+    .info__row {
+      grid-template-columns: 1fr;
+    }
+    .info__row dt {
+      text-align: left;
+    }
+
+    .block :global(.block__cloud) {
+      width: 200px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .strip__avatar {
+      transition: none;
+    }
+  }
+</style>
