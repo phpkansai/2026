@@ -1,0 +1,218 @@
+# =============================================================
+# ポスターセッションの控え（fortee から採択一覧が取れないときだけ使われます）
+#   普段は fortee の採択済みプロポーザルのうちタイムテーブルの枠を持たないものが自動で載るので、ここを編集する必要はありません。
+#   フィールドは timetable.yaml と同じ（title / speaker / speaker_twitter / speaker_avatar / url / abstract）。
+#   以下は 2026-12-09 時点の fortee のデータ。
+# =============================================================
+- title: "LLM は次の1トークンをどう選ぶのか — PHP で Temperature と JSON モードを作って確かめる"
+  speaker: "持田翼"
+  speaker_twitter: "tbsmcd"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/9c2ff307-fd2a-4f28-a282-324667135f6e.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/891d6b96-1f4b-447e-aa90-e19eaa9cb8a6"
+  abstract: |
+    LLM は文章を一気に書きません。トークンごとに候補へ確率をつけて1つ選び、それを繰り返します。
+    確率で選んでいるのに、JSON モードなら正しい形の JSON が返ってくる。不思議ではないですか？
+    その選ぶ処理を PHP で実装して確かめます。
+
+    LLM から候補の確率だけを受け取り、PHP で書いた Temperature・top-p と、文法に合わない候補を毎回消す JSON モードを動かします。
+    文章から氏名を抜き出させると、Temperature を上げるほど、JSON の形は正しいまま「ホテル花子」のような名前が出てきます。
+
+    会場では Temperature を変えて候補が増減する様子を掲示します（実機デモは検討中）。トークンそのものの話は、16:30〜 Track C のトーク「𠮷田さんの『𠮷』は、なぜ4トークンなのか」で掘り下げます（大注目！！）。
+
+- title: "20年動いたPHP、これからもPHPでいく？"
+  speaker: "草場友光"
+  speaker_twitter: "tomo_kusaba"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/302d6de6-4884-4654-932d-37beb8ada31a.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/06894421-8c14-4b5c-80a5-4b790748d246"
+  abstract: |
+    約20年前、Windows Server + IIS上にPHP/PukiWikiで構築したシステムが、今も現役で動いています。20年の間にPHPは進化し、書き方も実行環境も開発を支える道具も大きく変わりました。
+
+    そこで、長年運用してきたPHPコードを現在のPHPへ適応させ、生成AIも活用しながら、これからもPHPで育て続けられるのかを実際に検証しました。
+
+    その過程で見えてきたのは、古いPHPコードのすべてが「捨てるべきレガシー」ではなく、長年蓄積した業務知識やデータ、運用経験も含めた資産だということです。
+
+    本ポスターでは、20年のPHP運用とモダナイズの実践から、何をPHPのまま活かし、何を現代化すれば、次の10年につなげられるのかを共有します。
+
+- title: "Management & AI Commons Osaka：AI・技術と「人・組織・学習」をつなぐコミュニティづくり"
+  speaker: "本間利通"
+  speaker_twitter: "hommasemi7"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/52e92d13-9f40-4cf5-8700-27daaa23231f.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/446561dc-b1e8-4551-b324-c22cedc89d3e"
+  abstract: |
+    Management & AI Commons Osakaは、経営組織論を専攻する大学教授が立ち上げた、生成AIと経営・組織をテーマに大阪で月2回活動するconnpassコミュニティです。ゆるLT会ともくもく会を開催しています。2025年12月に始動しメンバーは200人を超えました。大学生と社会人がほぼ半数ずつ参加し、多様な立場の人々が交流しています。技術だけでなく、それを活用する人や組織、学習のあり方に目を向けることを志向しています。大学は教育・研究にとどまらず、越境の場としての可能性もあると考えています。大阪に根ざした活動にも意義を見いだしています。
+    本ポスターでは、上述のコミュニティの特徴や開催記録、運営上の工夫や試行錯誤、大学発の越境の場づくりを紹介します。活動はまだ助走段階にあり、経営組織論の知見の応用や、一般財団法人化を含む持続可能な運営体制の構築を今後の課題としています。
+
+- title: "技術同人誌を書こう"
+  speaker: "ariaki"
+  speaker_twitter: "ariaki4dev"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/c391eb1f-380e-45a4-be3d-53d8bdcb2b8f.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/2d930a8f-a6bb-4ad4-b08e-50301eb3f7ed"
+  abstract: |
+    私たちエンジニアの学びや仕事は、誰かが残してくれた知識や経験の上に成り立っています。
+    今度は、あなたの知識を「技術同人誌」という形で次の誰かに届けてみませんか？
+
+    「自分には書けることがない」
+    「同じテーマの本がある」
+    「本を書くのは難しそう」
+
+    そんな不安があっても大丈夫です。
+    日々の業務での工夫、つまずき、学び直した過程こそ、誰かにとっての宝物になるかもしれません。
+    小さなテーマから、自分の言葉で書き始められるのが技術同人誌の魅力です。
+
+    本ポスターでは、執筆の一歩を踏み出すヒントや、本だからこそできる体系的な知識の共有、企画から形まで自分で決められる楽しさ、著者と読者が直接つながる喜びを紹介します。
+    著者が主役のイベント「技書博」の紹介とともにお届けします。
+    書き始める人も、書き続ける人も応援しています。
+    あなたのアウトプットが、誰かの次の一歩になるはずです。
+
+- title: "New Relic入門"
+  speaker: "ケイタMAX"
+  speaker_twitter: "keita__Max"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/8de2e795-6ca0-459d-88f4-46647a5e2d8f.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/49613dd8-a0b6-4c50-a649-165ebc26c868"
+  abstract: |
+    「New Relic」を使ったことがありますか？
+
+    New Relicは、アプリケーションのパフォーマンスやエラーなどを可視化できるオブザーバビリティツールです。
+
+    「名前は聞いたことがあるけど、何ができるのかよく知らない」
+
+    そんな方もいるのではないでしょうか？
+
+    今回のポスターでは、New Relicで何ができるのか、どんなときに役立つのかをご紹介します！
+
+    例えば、アプリケーションのどこで時間がかかっているのか、どんなエラーが発生しているのかなど、普段は見えにくい部分を確認することができます。
+
+    このポスターをきっかけに、New Relicに興味を持ってもらえたら嬉しいです！
+
+- title: "一人でPHP製のオープンソースCMSを作って、ベータ公開まで走ってみた！ー公開から 現在までの道のり"
+  speaker: "柏原　剛"
+  speaker_twitter: "kassy000"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/a9ef79dc-d237-4cc3-aa1f-d4123db49b39.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/c7d09f1d-1bca-4fe0-bc9b-cc34f3bac9e9"
+  abstract: |
+    自社サイトをCMSで運用していたころ、プラグインもテーマも作者がバラバラで、UIもコードも揃わない。デザインを直すのも、セキュリティを固めるのも一苦労でした。 
+    「それなら、自分で作ってしまおう！」 そうして一人でPHP製の独自オープンソースCMSを作り始め、2026年10月、ベータ版を公開しました！
+
+    このポスターでは、構想からベータ公開までの道のりを年表で振り返ります。 
+    ・複数のAIと議論しながら設計を詰めていった進め方 
+    ・OSSとして公開するための、ライセンスや規約づくりの舞台裏
+     ・ブランドサイトやデモサイトを自作CMSで運用して見えてきたこと
+
+    デモサイトならお手元のスマホやPCからすぐ触れて、DockerやComposerでのインストールもできます。
+    使ってみた感想や「こんな機能が欲しい！」という声、ぜひ聞きたいです！
+
+- title: "フロントエンドカンファレンス関西ってなあに？"
+  speaker: "Keisuke Ikeda"
+  speaker_twitter: "ike_keichan"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/14b683ba-c743-4628-9e78-27b4c355174b.png"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/17cc8426-3107-40ee-8e80-fcd7be5fe9d0"
+  abstract: |
+    関西で2019年を最後に、フロントエンド領域の大規模カンファレンスが途絶えていました。
+
+    私たちは2025年に新しい運営・スタッフ陣で「フロントエンドカンファレンス関西」を立ち上げ、2026年には2回目を開催。参加者は203名から286名、プロポーザルは72件から128件へと広がりました。2018年に途絶え2024年に復活したPHPカンファレンス関西とは、同じ関西で同じ道をたどった仲間として、姉妹カンファレンスと言っても過言ではないと（勝手に）思っています。
+
+    本ポスターでは、今年のカンファレンスの振り返りとこだわりポイントに加え、草の根活動として開催している「Kansai Frontend Meetup」を紹介します。「フロントエンドは、みんなの話やで」。PHPerの皆さんにも関西のフロントエンドコミュニティを知ってもらえたら嬉しいです。興味のある方、ぜひポスターの前でお話ししましょう。
+
+- title: "スタンプラリーに参加して、自分でも作れるサービスStampippi"
+  speaker: "小山哲志"
+  speaker_twitter: "koyhoge"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/f496f57e-5f61-4af9-b0ea-f91954b251e3.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/9550a7be-d457-4339-b64f-58bbbcac9325"
+  abstract: |
+    PHPカンファレンスのスタンプラリーには思い入れがあります。
+    過去3回、全国PHPカンファレンススタンプラリーを企画運用して、PHPカンファレンス北海道2024でそのデジタル版についての発表もおこないました。
+    先日開催されたPHPMatsuri Reboot in Hakoneにて、かねてより考えていたスタンプラリーのサービス版を実装・公開して、参加者に実際にチェックインしてもらうまでを実現しました。
+    このセッションでは、そのサービス「Stampippi (すたんぴっぴ)」について以下を解説します。
+    * Stampippiでできること
+    * Geolocation APIを使った動作の仕組み
+    * Antigaravity IDEを使用した開発
+    * Laravel Cloud運用環境
+
+- title: "AIと、関西の現場でいっしょに学ぶ。ひも付きなしの勉強会「京橋もくもく組」のつくりかた"
+  speaker: "京橋もくもく組"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/513ba3a7-efac-4cb8-9b85-3cfab96281d2"
+  abstract: |
+    京橋もくもく組は、大阪・北浜の大阪経済大学 北浜キャンパスを拠点に、会場とオンラインのハイブリッドで開いているAI・データ分析の勉強会です。スポンサーのない個人発の会で、売り込みや営業フォローは一切ありません。毎回40名ほどが申し込み、ベンチャーで幅広く仕事を任されている人、起業を考えている人、ITエンジニアを目指して学び直している人が多く集まります。これまで、生成AIと要求定義、AIエージェント公開前の法務、AI時代のセキュリティなどを大学教授や弁護士に講演いただき、参加者の「作ってみた」LTも続けてきました。最近は、参加者が困りごとを持ち寄り、みんなで解決策を考える「もくもくクリニック」も始めています。ポスターでは、開催実績や過去の発表、集客の工夫、当日の様子を紹介します。「関西でAIをいっしょに学ぶ仲間がほしい」という方、気軽に話しかけてください。
+
+- title: "履歴書のアクセスカウンタから始まったPHPの30年史"
+  speaker: "ゆずねり"
+  speaker_twitter: "yuzneri"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/31c8493e-e175-4787-abae-36245f8502d4.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/90316fff-8ef5-46c1-a14a-69e34dbf24dd"
+  abstract: |
+    自分のオンライン履歴書を、誰が見にきているのか知りたい。
+
+    Rasmus Lerdorfの個人的な動機から生まれ、1995年に「Personal Home Page Tools」として公開された小さなツール群は、
+    30年をかけてWebを支える言語へと育ちました。
+
+    このポスターでは、PHP本体の進化を軸に、同時代のエコシステムやWebの動きも交えて主要な出来事を年表として辿ります。
+    「Personal Home Page Tools」から「PHP: Hypertext Preprocessor」へかわったPHP 3、PHP 4とZend Engine、PHP 6の頓挫、PHP 7の高速化、PHP Foundation の設立。
+
+    あなたがPHPに出会ったのは、どの時代でしょうか。
+    あなた自身の歩みを重ねてみてください。
+
+- title: "関西でもTSKaigiは活動しています！「TSKaigi Mashup Kansai」についての紹介"
+  speaker: "high-g"
+  speaker_twitter: "high_g_engineer"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/a89bb2c6-e068-44ac-99f2-7942da91878a.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/740b1cd9-af52-4497-b293-b396d5c3a8b0"
+  abstract: |
+    TSKaigiは日本国内のTypeScriptコミュニティ活性化を目的として2024年から開催されている、国内最大級のTypeScriptをテーマとしたテックカンファレンスです。2026年まで東京で１回、東京以外で１回の年２回ペースで開催をしています。
+    また、小規模イベントとして「TSKaigi Mashup」も不定期開催しています。
+
+    関西では一度、TSKaigi Kansai 2024を開催し、TSKaigiの活動は途絶えていた…
+    ように思われていましたが、2026年より小規模イベントとして「TSKaigi Mashup Kansai」が発足！
+
+    本ポスターでは、TSKaigiの活動について簡単に触れつつ、「TSKaigi Mashup Kansai」について紹介します。
+    関西でもTypeScript、TSKaigiの熱を広げたい！興味のある方、ぜひポスターの前でお話ししましょう！
+
+- title: "PHP歴が長いほどハマる罠！？ 決定論のPHPと確率論のLLMの境界線 〜自社開発用SkillとEvalの改善でトークンを溶かした話〜"
+  speaker: "だいすけ"
+  speaker_twitter: "wp_daisuke"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/6a97fd9c-d0d3-41b1-b905-b4098e10e88f.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/515a4647-7d51-4c1a-8572-0225b927170b"
+  abstract: |
+    自社チームのPHP開発を効率化しようと、
+    AIコーディング用の「Skill」と「Eval（評価）」を改善していた際に陥ったリアルな失敗と学びを共有します！
+
+    長年PHPで「UnitTestは100%通す」「規約で記述のブレをなくす」開発をしてきた癖で、
+    当初は表記を綺麗に揃えようとしたり、Evalの成功率を上げようとAIで自動改善を回し続けていました。
+    しかし、確率的なLLMに対して決定論的な完璧さを求めた結果、
+    非効率な改善ループで大量のトークンを溶かす沼にハマりました。
+
+    「Evalはブレて当たり前」「AIが読み違えなければ書き方を揃えなくても動く」
+    ――この境界線に気づいて初めて、現場で本当に使えるSkill設計が見えてきました。
+    本ポスターでは決定論（PHP）と確率論（LLM）の決定的な違いを図解し、AI時代のPHP開発のあり方を議論します！
+
+- title: "phpコマンドが実行されるまで"
+  speaker: "永瀬博之"
+  speaker_twitter: "nagase_0406"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/64b88f9d-d3c8-4a3b-8140-7e91c92e4788.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/fefd3887-105f-49da-865c-b5576cd3d8fc"
+  abstract: |
+    phpコマンドが実行されるまでをポスターでわかりやすく解説します。
+
+    php script.php
+    Enterを押してから、実行結果が返るまでの
+    ・SAPIの起動
+    ・字句・構文解析（AST）
+    ・Opcodeへのコンパイル
+    ・Zend VMでの実行
+    何段階もの処理を図で解説します。
+
+    SAPIの起動、字句・構文解析、Opcodeへのコンパイル、Zend VMでの実行という流れを一枚のポスターで順に追い、
+    普段は意識しないPHPの実行過程を、立ち止まって眺められる一枚をお届けします。
+
+- title: "U18 Developersなるコミュニティ紹介"
+  speaker: "田中博悠"
+  speaker_twitter: "tanahiro2010"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/66b26e47-dcee-499c-a1aa-02d2d9b2621d.jpg"
+  url: "https://fortee.jp/phpcon-kansai2026/proposal/25291b72-96e0-483a-80bc-872208828f41"
+  abstract: |
+    Under18 Developersは、18歳以下のエンジニアを中心に、年齢や所属にとらわれず、技術を学び、発信し、挑戦できる環境をつくることを目指す技術コミュニティです。
+    若年層のエンジニアにとって、技術カンファレンスへの参加や登壇、他のエンジニアとの交流、実践的な開発経験を得ることには、まださまざまな障壁が存在します。
+
+    私たちは、技術イベントの企画・運営や登壇機会の創出、世代を超えたエンジニア同士の交流を通じて、そうした障壁を少しずつ取り除く活動を行っています。
+
+    本ポスターセッションでは、高校生が主体となって運営するUnder18 Developersの設立背景、これまでの活動実績、コミュニティ運営における課題、そして今後の展望について紹介します。
+    また、若年層のエンジニアと既存の技術コミュニティ、企業、社会をどのようにつなげていけるのか、参加者の皆さまと意見交換できれば幸いです。
