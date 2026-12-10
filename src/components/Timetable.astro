@@ -187,12 +187,17 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
                 <div class="tt__dialog-actions">
                   {i.url && (
                     <p class="tt__dialog-link">
-                      <a href={i.url} target="_blank" rel="noopener noreferrer">
-                        forteeで詳細を見る
-                        <span class="tt__arrow">
-                          <ArrowOutwardIcon />
-                        </span>
-                      </a>
+                      {i.url.startsWith('/') ? (
+                        /* サイト内ページ（ポスターセッションの紹介ページなど）は同じタブで開く */
+                        <a href={i.url}>紹介ページを見る</a>
+                      ) : (
+                        <a href={i.url} target="_blank" rel="noopener noreferrer">
+                          forteeで詳細を見る
+                          <span class="tt__arrow">
+                            <ArrowOutwardIcon />
+                          </span>
+                        </a>
+                      )}
                     </p>
                   )}
                   {talkFragment(i) && (

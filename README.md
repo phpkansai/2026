@@ -30,6 +30,7 @@ npm run preview  # dist/ の内容を確認
 | `/coc/` | 行動規範・プライバシーポリシー |
 | `/proposal_countdown/` | プロポーザル募集締切カウントダウン。応募数・新着3件をブラウザから fortee API で10秒ごとに更新。締切・本文は `site.yaml` の `proposal_countdown`。OGP画像は残り日数に応じて `public/images/ogp-countdown/<残り日数>.png` に切り替わる（ビルド時の日付で決まるため毎日自動再ビルド） |
 | `/timetable/` | タイムテーブル。fortee にデータが入ると自動で表示される（空の間は「準備中」）。`timetable.mode: internal` のときは `src/data/timetable.yaml` を優先 |
+| `/poster-session/` | ポスターセッションの紹介。掲示板に貼ったポスター風のカードを並べ、クリックで概要モーダル（URL は `#poster-<uuid>` で共有可）。fortee の採択済みプロポーザルのうちタイムテーブルの枠を持たないものが自動で載る（取れないときは `src/data/posters.yaml`）。文言は `site.yaml` の `poster_session`。タイムテーブルの「ポスターセッション」の枠（`timetable.yaml` の `url: "/poster-session/"`）からリンク |
 
 ### トップページのセクション（上から順）
 
@@ -129,6 +130,15 @@ sections:
 
 募集を締め切ったら `status: closed` にして、`button` / `url` を「見る」用（応募一覧やリクエスト一覧）に差し替えます。
 open のカードが1つも無いときは見出しが `recruit.title_closed`（「募集情報」）になります。参考情報も不要になったら `sections.recruit` を false にします。
+
+### ポスターセッションの紹介ページ
+
+`/poster-session/` に載るポスターは、fortee の採択済みプロポーザルのうち**タイムテーブルの枠を持たないもの**を自動で集めています（トークは必ず枠を持つので、残りがポスター）。
+ポスターを fortee で採択・取り消しすれば再ビルドで反映されます。掲載順は fortee の応募順で、番号（01, 02, …）もその順です。
+
+- ページ上部の文言・会場・時間は `site.yaml` の `poster_session`
+- fortee から1件も取れないときの控えが `src/data/posters.yaml`（フィールドは `timetable.yaml` と同じ）。普段は編集不要
+- タイムテーブルの「ポスターセッション」の枠から飛ぶリンクは `timetable.yaml` のその枠の `url: "/poster-session/"`。サイト内の URL（`/` 始まり）は概要モーダルで「紹介ページを見る」として同じタブで開きます
 
 ### スポンサーを追加・削除する
 

@@ -93,6 +93,17 @@ export interface SiteConfig {
     button_internal: string;
     note?: string;
   };
+  /** ポスターセッション紹介ページ（/poster-session/）の文言 */
+  poster_session: {
+    title: string;
+    description: string;
+    lead: string[];
+    time_label: string;
+    venue: string;
+    note?: string;
+    fortee_button: string;
+    empty: string;
+  };
   news: { limit: number };
   note_articles: { limit: number; more_label?: string };
   message: {
@@ -226,3 +237,16 @@ export const sponsors = loadYaml<SponsorEntry[]>('sponsors.yaml') ?? [];
 export const localNews = loadYaml<LocalNews[]>('news.yaml') ?? [];
 export const staffConfig = loadYaml<StaffConfig>('staff.yaml');
 export const localTimetable = loadYaml<LocalTimetableItem[]>('timetable.yaml') ?? [];
+
+/**
+ * posters.yaml の1件。fortee からポスターセッションの採択一覧が取れないときの控え（lib/posters.ts）。
+ */
+export interface LocalPoster {
+  title: string;
+  speaker: string;
+  speaker_twitter?: string;
+  speaker_avatar?: string;
+  url?: string;
+  abstract?: string;
+}
+export const localPosters = loadYaml<LocalPoster[]>('posters.yaml') ?? [];
