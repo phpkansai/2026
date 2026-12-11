@@ -3,7 +3,8 @@
  * スタッフ一覧。fortee のスタッフAPI（グループごと）＋ staff.yaml。
  *   - staff.yaml の leaders に挙げたハンドルの人（または fortee のグループ名が役職名と同じ人）は
  *     先頭に大きく、役職バッジ付きで表示する（実行委員長・副実行委員長）。
- *   - それ以外は fortee のグループ名（コアスタッフ / 当日スタッフ …）ごとに小見出しを付けて表示する。
+ *   - それ以外は fortee のグループ名（実行委員会 / 当日スタッフ …）ごとに小見出しを付けて表示する。
+ *     グループ名は staff.yaml の rename で置き換えられる（fortee の「コアスタッフ」→「実行委員会」など）。
  *     0人のグループ（例: 当日スタッフが未登録）は小見出しごと出さない（本番・開発サーバーとも同じ挙動）。
  */
 import { site, staffConfig } from '../lib/data';
@@ -17,6 +18,8 @@ const hidden = new Set(staffConfig.hide ?? []);
 const leaderCfg = staffConfig.leaders ?? [];
 const roleByHandle = new Map(leaderCfg.map((l) => [normalizeHandle(l.twitter), l.role]));
 const leaderRoles = leaderCfg.map((l) => l.role);
+const rename = staffConfig.rename ?? {};
+const groupName = (g: string) => rename[g] ?? g;
 
 const leaders: Person[] = [];
 const groups = new Map<string, Person[]>();
@@ -43,7 +46,7 @@ function add(p: Person, group: string) {
 for (const [group, list] of Object.entries(grouped)) {
   for (const s of list) {
     if (hidden.has(s.name)) continue;
-    add({ name: s.name, handle: twitterHandle(undefined, s.url), url: s.url, avatarUrl: s.avatar_url }, group);
+    add({ name: s.name, handle: twitterHandle(undefined, s.url), url: s.url, avatarUrl: s.avatar_url }, groupName(group));
   }
 }
 
@@ -62,7 +65,7 @@ for (const e of staffConfig.extra ?? []) {
       avatarUrl: isUrl ? e.image : undefined,
       image,
     },
-    e.role ?? 'スタッフ',
+    groupName(e.role ?? 'スタッフ'),
   );
 }
 

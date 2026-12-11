@@ -227,6 +227,8 @@ export interface StaffLeader {
 
 export interface StaffConfig {
   leaders: StaffLeader[];
+  /** fortee のグループ名 → サイト上の表記 */
+  rename?: Record<string, string>;
   role_order: string[];
   extra: { name: string; role?: string; url?: string; image?: string }[];
   hide: string[];
