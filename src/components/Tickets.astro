@@ -3,8 +3,9 @@
  * チケット（会場アクセスの下）。内容は site.yaml の tickets。
  * タイトル下に PHPerシールの案内（期限と「PHPerシールについて」）、通常チケット / お誘いチケットのカード、Peatix への購入ボタン。
  * tickets.peatix_url が空のあいだは購入ボタンの代わりに tickets.sale_notice（後日公開の注意書き）を出す。
- * 「お誘いチケットとは」「PHPerシールについて」はサイト内の説明ページ（tickets.invite.page / tickets.phper_sticker.page）を別タブで開く。
+ * 「お誘いチケットとは」「PHPerシールについて」はサイト内の説明ページ（tickets.invite.page / tickets.phper_sticker.page）へ同じタブで遷移する。
  */
+import { linkAttrs } from '../lib/links';
 import { site } from '../lib/data';
 import TicketIcon from './icons/TicketIcon.astro';
 import ArrowOutwardIcon from './icons/ArrowOutwardIcon.astro';
@@ -21,7 +22,7 @@ const { tickets } = site;
       <p class="tickets__note">
         PHPerシール特典付きチケットは<strong class="tickets__deadline">{tickets.sticker_deadline_label}</strong>まで！
       </p>
-      <a class="tickets__link" href={tickets.phper_sticker.page} target="_blank" rel="noopener noreferrer">
+      <a class="tickets__link" href={tickets.phper_sticker.page} {...linkAttrs(tickets.phper_sticker.page)}>
         {tickets.phper_sticker.link_label}
         <span class="tickets__arrow"><ArrowOutwardIcon /></span>
       </a>
@@ -37,7 +38,7 @@ const { tickets } = site;
         <span class="tickets__icon"><TicketIcon name="invite" /></span>
         <h3 class="tickets__name">{tickets.invite.title}</h3>
         <p class="tickets__price">{tickets.invite.price}</p>
-        <a class="tickets__link" href={tickets.invite.page} target="_blank" rel="noopener noreferrer">
+        <a class="tickets__link" href={tickets.invite.page} {...linkAttrs(tickets.invite.page)}>
           {tickets.invite.link_label}
           <span class="tickets__arrow"><ArrowOutwardIcon /></span>
         </a>
@@ -46,7 +47,7 @@ const { tickets } = site;
 
     {
       tickets.peatix_url ? (
-        <a class="btn tickets__btn" href={tickets.peatix_url} target="_blank" rel="noopener noreferrer">
+        <a class="btn tickets__btn" href={tickets.peatix_url} {...linkAttrs(tickets.peatix_url)}>
           {tickets.button}
           <span class="tickets__arrow"><ArrowOutwardIcon /></span>
         </a>

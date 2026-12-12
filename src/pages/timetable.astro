@@ -1,4 +1,5 @@
 ---
+import { linkAttrs } from '../lib/links';
 import Base from '../layouts/Base.astro';
 import Timetable from '../components/Timetable.astro';
 import { site } from '../lib/data';
@@ -18,7 +19,7 @@ import { site } from '../lib/data';
         {site.timetable.note && <p class="note">{site.timetable.note}</p>}
         <Timetable />
         <p class="ext">
-          <a href={site.links.timetable_external} target="_blank" rel="noopener noreferrer">forteeで見る</a>
+          <a href={site.links.timetable_external} {...linkAttrs(site.links.timetable_external)}>forteeで見る</a>
         </p>
         <p class="back"><a href="/#timetable">トップページへ戻る</a></p>
       </div>

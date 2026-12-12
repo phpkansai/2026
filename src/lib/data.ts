@@ -19,7 +19,7 @@ export interface SponsorTier {
 
 export interface CtaLink {
   label: string;
-  /** "#xxx" ならページ内スクロール、http で始まれば外部リンク */
+  /** "#xxx" ならページ内スクロール、"/xxx/" ならサイト内の別ページ、http で始まれば外部リンク */
   href: string;
 }
 
@@ -61,8 +61,8 @@ export interface SiteConfig {
   cta: {
     /** ヒーローの主ボタン（ピンク塗り）。ナビ末尾のリンクにも使う */
     primary: CtaLink;
-    /** ヒーローの副ボタン（白抜き）。省略すると出ない */
-    secondary?: CtaLink;
+    /** ヒーローの副ボタン（白抜き）。1つでも複数でもよい。省略すると出ない */
+    secondary?: CtaLink | CtaLink[];
   };
   links: {
     proposal: string;
@@ -83,7 +83,12 @@ export interface SiteConfig {
     recruit: boolean;
     tickets: boolean;
     timetable_section: boolean;
+  };
+  /** ヘッダーのメニューに出すリンク（開催概要・行動規範・cta.primary は常に出る） */
+  nav: {
     timetable: boolean;
+    sponsors: boolean;
+    staff: boolean;
   };
   preview?: { dummy_data?: boolean };
   timetable: {
@@ -148,6 +153,8 @@ export interface SiteConfig {
     title: string;
     /** open のカードが1つも無いときの見出し */
     title_closed?: string;
+    /** open のカードが1つも無いときの見出し下の一文（改行可） */
+    lead_closed?: string;
     /** closed カードのバッジと下段の小見出し */
     closed_label?: string;
     items: RecruitItem[];

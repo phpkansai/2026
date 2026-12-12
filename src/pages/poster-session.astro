@@ -6,6 +6,7 @@
  * 開いている間は URL が #poster-<uuid> になり、そのまま共有できる（モーダル内の「前 / 次」で順に見ていける）。
  * 文言は site.yaml の poster_session、データは lib/posters.ts（fortee → posters.yaml）。
  */
+import { linkAttrs } from '../lib/links';
 import Base from '../layouts/Base.astro';
 import ArrowOutwardIcon from '../components/icons/ArrowOutwardIcon.astro';
 import { site } from '../lib/data';
@@ -129,7 +130,7 @@ const items = posters.map((p, i) => ({
             {p.abstract && <p class="pd__abstract">{p.abstract}</p>}
             <div class="pd__actions">
               {p.url && (
-                <a class="pd__link" href={p.url} target="_blank" rel="noopener noreferrer">
+                <a class="pd__link" href={p.url} {...linkAttrs(p.url)}>
                   {ps.fortee_button}
                   <span class="pd__arrow">
                     <ArrowOutwardIcon />

@@ -4,6 +4,7 @@
  * sponsors.yaml は ロゴの指定（logo があれば fortee のロゴより優先）と、fortee 未登録のスポンサーの追加に使う。
  * 個人スポンサーのプラン（site.yaml の individual_sponsors.plans）はここでは表示しない（IndividualSponsors.astro）。
  */
+import { linkAttrs } from '../lib/links';
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { site, sponsors as localSponsors } from '../lib/data';
@@ -115,7 +116,7 @@ const { sponsors: text } = site;
               return (
                 <li class="sponsors__item">
                   {s.url ? (
-                    <a href={s.url} target="_blank" rel="noopener noreferrer" title={s.name}>
+                    <a href={s.url} {...linkAttrs(s.url)} title={s.name}>
                       {inner}
                     </a>
                   ) : (

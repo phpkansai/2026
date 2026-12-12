@@ -1,10 +1,11 @@
 ---
 /**
- * PHPerシールの説明ページ（/phper-sticker/）。トップのチケットセクションから別タブで開く。
+ * PHPerシールの説明ページ（/phper-sticker/）。トップのチケットセクションから遷移してくる。
  * 初参加の人が「シールとは何か」「自分の画像・名前がどう使われるか」「いつまでに何をするか」を迷わず分かることを最優先に構成。
  * 期限・フォームURL・チケット名は site.yaml の tickets から参照する。
  * 画像は src/assets/phper-sticker/ に決まった名前で置くと表示される（同フォルダの README 参照）。
  */
+import { linkAttrs } from '../lib/links';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import ArrowOutwardIcon from '../components/icons/ArrowOutwardIcon.astro';
@@ -111,7 +112,7 @@ const peatixHelp = {
           {
             hasForm && (
               <div class="sticker__cta sticker__cta--top">
-                <a class="btn btn--lg" href={formUrl} target="_blank" rel="noopener noreferrer">
+                <a class="btn btn--lg" href={formUrl} {...linkAttrs(formUrl)}>
                   {sticker.form_button}
                   <span class="sticker__arrow">
                     <ArrowOutwardIcon />
@@ -230,7 +231,7 @@ const peatixHelp = {
             )
           }
           <p class="sticker__help-link">
-            <a href={peatixHelp.check.url} target="_blank" rel="noopener noreferrer">{peatixHelp.check.label}</a>
+            <a href={peatixHelp.check.url} {...linkAttrs(peatixHelp.check.url)}>{peatixHelp.check.label}</a>
           </p>
 
           <h2 id="invite">お誘いチケットを買った人・譲ってもらった人へ</h2>
@@ -265,7 +266,7 @@ const peatixHelp = {
             )
           }
           <p class="sticker__help-link">
-            <a href={peatixHelp.transfer.url} target="_blank" rel="noopener noreferrer">{peatixHelp.transfer.label}</a>
+            <a href={peatixHelp.transfer.url} {...linkAttrs(peatixHelp.transfer.url)}>{peatixHelp.transfer.label}</a>
           </p>
 
           <h3>譲ってもらった人</h3>
@@ -275,14 +276,14 @@ const peatixHelp = {
           </ul>
 
           <p class="sticker__help-link">
-            <a href={peatixHelp.receive.url} target="_blank" rel="noopener noreferrer">{peatixHelp.receive.label}</a>
+            <a href={peatixHelp.receive.url} {...linkAttrs(peatixHelp.receive.url)}>{peatixHelp.receive.label}</a>
           </p>
         </div>
 
         <div class="sticker__cta" id="form">
           {
             hasForm ? (
-              <a class="btn btn--lg" href={formUrl} target="_blank" rel="noopener noreferrer">
+              <a class="btn btn--lg" href={formUrl} {...linkAttrs(formUrl)}>
                 {sticker.form_button}
                 <span class="sticker__arrow">
                   <ArrowOutwardIcon />
@@ -290,7 +291,7 @@ const peatixHelp = {
               </a>
             ) : (
               <p class="sticker__form-pending">
-                画像投稿フォームは準備中です。公開したらこのページと<a href={links.x} target="_blank" rel="noopener noreferrer">公式X</a>でお知らせします。
+                画像投稿フォームは準備中です。公開したらこのページと<a href={links.x} {...linkAttrs(links.x)}>公式X</a>でお知らせします。
               </p>
             )
           }

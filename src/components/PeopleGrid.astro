@@ -4,6 +4,7 @@
  *   size: md … 110px（一覧）/ lg … 170px（実行委員長など先頭に大きく出す人）
  *   tone: light … 薄ピンク背景用（文字は黒）/ dark … 紫背景用（文字は白）
  */
+import { linkAttrs } from '../lib/links';
 import { Image } from 'astro:assets';
 import type { Person } from '../lib/people';
 
@@ -37,7 +38,7 @@ const px = size === 'lg' ? 170 : 110;
       return (
         <li class:list={['people__item', { 'people__item--dummy': p.dummy }]}>
           {p.url && !p.dummy ? (
-            <a href={p.url} target="_blank" rel="noopener noreferrer">
+            <a href={p.url} {...linkAttrs(p.url)}>
               {body}
             </a>
           ) : (

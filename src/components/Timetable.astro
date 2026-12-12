@@ -8,6 +8,7 @@
  * 全列に同じ休憩などがあるときも横長の枠1つにまとめる（スマホでは各トラックに残す）。
  * トークの概要モーダルは /timetable/#talk-<fortee のプロポーザル UUID> で直接開ける（登壇者が自分のトークを SNS で宣伝する用）。
  */
+import { linkAttrs } from '../lib/links';
 import { site } from '../lib/data';
 import { loadTimetable, layoutTimetable, mergedKeys, isMerged, buildTimeGrid, fmtTime, talkFragment } from '../lib/timetable';
 import ArrowOutwardIcon from './icons/ArrowOutwardIcon.astro';
@@ -29,7 +30,7 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
     <div class="tt__empty">
       <p>タイムテーブルは準備中です。</p>
       <p>
-        <a href={site.links.timetable_external} target="_blank" rel="noopener noreferrer" class="btn">
+        <a href={site.links.timetable_external} {...linkAttrs(site.links.timetable_external)} class="btn">
           forteeで見る
           <span class="tt__arrow">
             <ArrowOutwardIcon />
@@ -70,7 +71,7 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
                       {i.title}
                     </button>
                   ) : i.url ? (
-                    <a href={i.url} target="_blank" rel="noopener noreferrer">
+                    <a href={i.url} {...linkAttrs(i.url)}>
                       {i.title}
                     </a>
                   ) : (
@@ -120,7 +121,7 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
               </p>
               <h3 class="tt__title">
                 {i.url ? (
-                  <a href={i.url} target="_blank" rel="noopener noreferrer">
+                  <a href={i.url} {...linkAttrs(i.url)}>
                     {i.title}
                   </a>
                 ) : (
@@ -191,7 +192,7 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
                         /* サイト内ページ（ポスターセッションの紹介ページなど）は同じタブで開く */
                         <a href={i.url}>紹介ページを見る</a>
                       ) : (
-                        <a href={i.url} target="_blank" rel="noopener noreferrer">
+                        <a href={i.url} {...linkAttrs(i.url)}>
                           forteeで詳細を見る
                           <span class="tt__arrow">
                             <ArrowOutwardIcon />

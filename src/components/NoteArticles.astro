@@ -3,6 +3,7 @@
  * お知らせの直下に note の最新記事をカードで並べる。
  * 記事が無い（または RSS の取得に失敗した）ときはセクションごと出さない。
  */
+import { linkAttrs } from '../lib/links';
 import { site } from '../lib/data';
 import { fetchNoteArticles } from '../lib/note';
 
@@ -26,7 +27,7 @@ const fmt = (iso: string) => {
         <ul class="note-articles__list">
           {articles.map((a) => (
             <li class="note-articles__item">
-              <a class="note-articles__card" href={a.url} target="_blank" rel="noopener noreferrer">
+              <a class="note-articles__card" href={a.url} {...linkAttrs(a.url)}>
                 <div class="note-articles__thumb">
                   {a.thumbnail ? (
                     <img src={a.thumbnail} alt="" width="800" height="419" loading="lazy" decoding="async" />
@@ -48,7 +49,7 @@ const fmt = (iso: string) => {
         </ul>
         {site.note_articles.more_label && (
           <p class="note-articles__more">
-            <a href={site.links.note} target="_blank" rel="noopener noreferrer">
+            <a href={site.links.note} {...linkAttrs(site.links.note)}>
               {site.note_articles.more_label}
             </a>
           </p>

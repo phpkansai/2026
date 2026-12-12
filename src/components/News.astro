@@ -1,4 +1,5 @@
 ---
+import { linkAttrs } from '../lib/links';
 import { site, localNews } from '../lib/data';
 import { fetchNews } from '../lib/fortee';
 
@@ -48,7 +49,7 @@ const fmt = (d: Date) => {
                 </time>
                 <p class="news__title">
                   {item.url ? (
-                    <a href={item.url} target="_blank" rel="noopener noreferrer">
+                    <a href={item.url} {...linkAttrs(item.url)}>
                       {item.title}
                     </a>
                   ) : (

@@ -29,7 +29,8 @@ fortee:
   base_url: "https://fortee.jp"
 
 # ヒーローのボタン（primary = ピンク塗り、secondary = 白抜き）とナビ末尾のリンク（primary のみ）
-# href が "#xxx" ならページ内スクロール、"http" で始まれば外部リンク（新しいタブ）。
+# href が "#xxx" ならページ内スクロール、"/xxx/" ならサイト内の別ページ、"http" で始まれば外部リンク（新しいタブ）。
+# secondary は1つでも複数（リスト）でもOK。複数なら primary の下に横並びで出ます（スマホでは縦に積む）。
 # secondary を丸ごと消す（またはコメントアウト）とヒーローは primary の1ボタンになります。
 # 参加申し込み（Peatix）のURLが決まったら primary.href を tickets.peatix_url と同じURLに変える想定。
 cta:
@@ -37,8 +38,13 @@ cta:
     label: "参加申し込み"
     href: "#tickets"
   secondary:
-    label: "スポンサー募集"
-    href: "https://docs.google.com/presentation/d/1L8lzrsSyK7unjY8-43bz7bi_nQ_M-DJkz5hGH_EkiD8/edit?slide=id.g33ec3a8be6e_0_102#slide=id.g33ec3a8be6e_0_102"
+    - label: "タイムテーブル"
+      href: "/timetable/"          # timetable.mode が internal の前提。fortee に飛ばすなら links.timetable_external と同じURLに
+    - label: "ポスターセッション"
+      href: "/poster-session/"
+  # スポンサー募集（2026-12-11 に締め切り）。再度出すときは secondary に戻す。
+  #   - label: "スポンサー募集"
+  #     href: "https://docs.google.com/presentation/d/1L8lzrsSyK7unjY8-43bz7bi_nQ_M-DJkz5hGH_EkiD8/edit?slide=id.g33ec3a8be6e_0_102#slide=id.g33ec3a8be6e_0_102"
 
 # ボタンや外部リンク（ダミー → 決まり次第差し替え）
 links:
@@ -75,7 +81,13 @@ sections:
   speakers: true              # スピーカー（fortee の採択済みプロポーザル）
   individual_sponsors: true   # 個人スポンサー（fortee のスポンサーのうち individual_sponsors.plans のプラン）
   staff: true                 # スタッフ（fortee ＋ staff.yaml）
-  timetable: false            # ナビの「タイムテーブル」リンク（/timetable/ ページ自体は生成されます）
+
+# ヘッダーのメニューに出すリンク（true で表示）。「開催概要」「行動規範」と末尾の cta.primary は常に出ます。
+# セクション自体を sections で非表示にした場合は、ここが true でもメニューに出ません。
+nav:
+  timetable: true             # タイムテーブル（飛び先は timetable.mode で決まる。/timetable/ ページ自体は常に生成されます）
+  sponsors: false             # スポンサー
+  staff: false                # スタッフ
 
 # 開発サーバー（npm run dev / docker compose up）でのみ有効な見た目確認用の設定。
 # dummy_data: true にすると、サイト内タイムテーブルの空き枠（45分枠 / 20分枠 / LT など）をグレーの仮トークで埋めて
@@ -195,10 +207,13 @@ tickets:
 # closed にしたら button / url も「見る」用に差し替えてください。
 # open のカードには任意で badge（タイトル上の目立つラベル。例: 締切延長）と
 # closed_note（カード内に「受付終了」バッジ付きで出す、すでに締め切った対象。例: 一部プランだけ募集を続けるとき）を書けます。
-# open が1つも無いときは見出しが title_closed になります。全部不要になったら sections.recruit を false に。
+# open が1つも無いときは見出しが title_closed、その下に lead_closed（任意）が出ます。全部不要になったら sections.recruit を false に。
 recruit:
   title: "絶賛募集中！"
-  title_closed: "募集情報"       # open のカードが1つも無いときの見出し
+  title_closed: "ご応募・ご協力ありがとうございました！"   # open のカードが1つも無いときの見出し
+  lead_closed: |                                          # 同じく open が無いときの見出し下の一文（任意）
+    各種募集は終了しました。
+    採択トークやスポンサーの皆様は、下記からご覧いただけます。
   closed_label: "受付終了"       # closed カードのバッジと下段の小見出し
   items:
     - icon: poster            # proposal / sponsor / request / poster
@@ -208,15 +223,11 @@ recruit:
       button: "採択一覧を見る"
       url: "https://fortee.jp/phpcon-kansai2026/proposal/accepted"
     - icon: sponsor
-      title: "ブロンズスポンサー"
-      status: open
-      badge: "締切延長"
-      deadline: "締切：2026年12月11日（金）"
-      description: |
-        ブロンズスポンサーに限り、募集期間を延長しました。
-      closed_note: "プラチナ・ゴールド・シルバースポンサー"
-      button: "資料を見る"
-      url: "https://docs.google.com/presentation/d/1L8lzrsSyK7unjY8-43bz7bi_nQ_M-DJkz5hGH_EkiD8/edit?slide=id.g33ec3a8be6e_0_102#slide=id.g33ec3a8be6e_0_102"
+      title: "スポンサー"
+      status: closed
+      deadline: "2026年12月11日（金）に締め切りました"
+      button: "スポンサー一覧を見る"
+      url: "#sponsors"
     - icon: proposal
       title: "プロポーザル"
       status: closed

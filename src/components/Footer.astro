@@ -1,4 +1,5 @@
 ---
+import { linkAttrs } from '../lib/links';
 import { site } from '../lib/data';
 import { slot } from '../lib/slots';
 import XIcon from './icons/XIcon.astro';
@@ -34,12 +35,12 @@ const mascot = slot('footer-mascot') ?? slot('hero-mascot');
 
       <ul class="footer__social">
         <li>
-          <a href={site.links.x} target="_blank" rel="noopener noreferrer" aria-label="X (旧Twitter)">
+          <a href={site.links.x} {...linkAttrs(site.links.x)} aria-label="X (旧Twitter)">
             <XIcon />
           </a>
         </li>
         <li>
-          <a href={site.links.note} target="_blank" rel="noopener noreferrer" aria-label="note">
+          <a href={site.links.note} {...linkAttrs(site.links.note)} aria-label="note">
             <NoteIcon />
           </a>
         </li>
@@ -53,7 +54,7 @@ const mascot = slot('footer-mascot') ?? slot('hero-mascot');
         {
           site.footer.past_events.map((ev) => (
             <li>
-              <a href={ev.url} target="_blank" rel="noopener noreferrer">
+              <a href={ev.url} {...linkAttrs(ev.url)}>
                 {ev.label}
               </a>
             </li>
@@ -68,7 +69,7 @@ const mascot = slot('footer-mascot') ?? slot('hero-mascot');
             site.footer.organizers.map((org) => (
               <li>
                 {org.url ? (
-                  <a href={org.url} target="_blank" rel="noopener noreferrer">
+                  <a href={org.url} {...linkAttrs(org.url)}>
                     {org.label}
                   </a>
                 ) : (

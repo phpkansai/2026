@@ -36,7 +36,7 @@ npm run preview  # dist/ の内容を確認
 
 | セクション | コンポーネント | 表示切替 | 内容・データ元 |
 |---|---|---|---|
-| ヒーロー | `Hero.astro` | 常時 | ロゴ・日付画像（`public/images/`）、ボタン2つ（`cta.primary` = ピンク塗り、`cta.secondary` = 白抜き・省略可）。ナビ末尾のリンクは `cta.primary` と同じ |
+| ヒーロー | `Hero.astro` | 常時 | ロゴ・日付画像（`public/images/`）、ボタン（`cta.primary` = ピンク塗り、`cta.secondary` = 白抜き・省略可・複数なら横並び）。ナビ末尾のリンクは `cta.primary` と同じ |
 | NEWS | `News.astro` | `sections.news` | fortee の NEWS ＋ `news.yaml` を日付順に表示 |
 | 開催概要（実行委員長の挨拶） | `Message.astro` | 常時 | `message.*`。ナビの「開催概要」はここに飛ぶ |
 | 参加資格・会場 | `Overview.astro` | 常時（会場カードは `overview.show_venue_card`） | `overview.eligibility`、`venue.*`（Googleマップ埋め込み） |
@@ -102,7 +102,18 @@ sections:
   speakers: true             # スピーカー
   individual_sponsors: true  # 個人スポンサー
   staff: true                # スタッフ
-  timetable: false           # ナビの「タイムテーブル」リンク
+```
+
+### ヘッダーのメニューを変える
+
+`src/data/site.yaml` の `nav` で、メニューに出すリンクを選びます。「開催概要」「行動規範」と末尾のボタン（`cta.primary`）は常に出ます。
+セクション自体を `sections` で非表示にしていると、`nav` が true でも出ません。
+
+```yaml
+nav:
+  timetable: true            # タイムテーブル（飛び先は timetable.mode で決まる）
+  sponsors: false            # スポンサー
+  staff: false               # スタッフ
 ```
 
 ### タイムテーブルの空き枠の見た目を確認する（開発サーバーのみ）
@@ -129,7 +140,7 @@ sections:
 ```
 
 募集を締め切ったら `status: closed` にして、`button` / `url` を「見る」用（応募一覧やリクエスト一覧）に差し替えます。
-open のカードが1つも無いときは見出しが `recruit.title_closed`（「募集情報」）になります。参考情報も不要になったら `sections.recruit` を false にします。
+open のカードが1つも無いときは見出しが `recruit.title_closed`（お礼の文言）になり、その下に `recruit.lead_closed` が出ます。参考情報も不要になったら `sections.recruit` を false にします。
 
 ### ポスターセッションの紹介ページ
 
@@ -203,7 +214,7 @@ fortee の NEWS に投稿すれば再ビルドで反映されます。fortee を
 | `overview.show_venue_card` | 会場・アクセスのカード（日時・住所・地図）を出すか |
 | `venue.*` | 会場名・住所・アクセス・Googleマップ埋め込みURL |
 | `proposal.*` | プロポーザルセクションの本文・ボタン |
-| `cta.primary` / `cta.secondary` | ヒーローのボタン（主 / 副）。`href` が `#xxx` ならページ内、`http` なら外部リンク。ナビ末尾は `primary` |
+| `cta.primary` / `cta.secondary` | ヒーローのボタン（主 / 副）。副は1つでもリストでも可。`href` が `#xxx` ならページ内、`/xxx/` ならサイト内の別ページ、`http` なら外部リンク。ナビ末尾は `primary` |
 | `recruit.*` | リンク集。`title_closed` は全部 closed のときの見出し、`closed_label` は受付終了バッジの文言 |
 | `sponsors.*` / `speakers.*` / `individual_sponsors.*` / `staff.*` | 各セクションの見出し・説明文（`description` は1要素1行）。`sponsors` / `staff` は空のときの文言 `empty` も（スピーカー・個人スポンサーは0人なら非表示） |
 | `preview.dummy_data` | 開発サーバーでだけ、サイト内タイムテーブルの空き枠をダミーで埋める |
@@ -250,6 +261,7 @@ fortee 側の更新は **再ビルドするまで反映されません**。そ�
 ## 実装メモ
 
 - Astro のスコープ付きCSSは子コンポーネントの要素には効きません。`Cloud` のような子コンポーネントの位置は `style` 属性か `:global()` で指定しています
+- リンクの開き方は `src/lib/links.ts` の `linkAttrs()` で統一しています。外部リンク（`http` 始まりで自サイト以外）は新しいタブ、ページ内（`#xxx`）・サイト内ページ（`/xxx/`）は同じタブで遷移します。新しくリンクを足すときは `<a href={url} {...linkAttrs(url)}>` と書いてください
 - `Header.astro` はビルド時に fortee のタイムテーブルを見て、ナビの「タイムテーブル」のリンク先（サイト内 / fortee）を自動で切り替えます
 - サイト内タイムテーブルでは、トークの無いトラック（懇親会の会場「アトリウム（1号館）」など）は列を作らず、全トラックにまたがる横長の枠で表示します（トラック名は場所のラベルとして枠内に出ます）。全トラックに同じ時刻・同じタイトルの休憩などがある場合も横長の枠1つにまとめます（`lib/timetable.ts` の `layoutTimetable`）
 - 行動規範をモーダル表示に切り替える場合は `CocContent.astro` をそのまま流用できます
