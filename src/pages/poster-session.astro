@@ -4,6 +4,7 @@
  * 会場の掲示板に貼られたポスターの雰囲気で、少し傾いた紙のカード（番号・タイトル・発表者）を並べる。
  * カードをクリックすると概要モーダル（左: 色付きの大判ポスター、右: 発表者・概要・fortee リンク）が開く。構図はタイムテーブルの概要モーダルと同じ。
  * 開いている間は URL が #poster-<uuid> になり、そのまま共有できる（モーダル内の「前 / 次」で順に見ていける）。
+ * モーダルには「このポスターのURLをコピー」ボタンも置く（タイムテーブルの概要モーダルと同じ。発表者が SNS で宣伝する用）。
  * 文言は site.yaml の poster_session、データは lib/posters.ts（fortee → posters.yaml）。
  */
 import { linkAttrs } from '../lib/links';
@@ -136,6 +137,16 @@ const items = posters.map((p, i) => ({
                     <ArrowOutwardIcon />
                   </span>
                 </a>
+              )}
+              {posterFragment(p) && (
+                /* このポスターの詳細を直接開く URL（/poster-session/#poster-<uuid>）をコピーする */
+                <span class="pd__copy">
+                  <button class="pd__copy-btn" type="button" data-copy-fragment={posterFragment(p)}>
+                    <span class="pd__copy-label">このポスターのURLをコピー</span>
+                    <span class="pd__copy-done" aria-hidden="true">コピーしました</span>
+                  </button>
+                  <span class="pd__copy-status" role="status" aria-live="polite" />
+                </span>
               )}
               {items.length > 1 && (
                 <span class="pd__nav">
@@ -484,6 +495,58 @@ const items = posters.map((p, i) => ({
     width: 16px;
     height: 16px;
   }
+  /* 「このポスターのURLをコピー」。タイムテーブルの概要モーダルと同じ見た目 */
+  .pd__copy {
+    position: relative;
+  }
+  .pd__copy-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 2px solid var(--c-purple);
+    border-radius: 999px;
+    background: var(--c-white);
+    color: var(--c-purple);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .pd__copy-btn:hover,
+  .pd__copy-btn.is-copied {
+    background: var(--c-purple);
+    color: var(--c-white);
+  }
+  /* コピー直後は「コピーしました」に差し替える（幅が変わらないよう、ラベルを重ねて切り替える） */
+  .pd__copy-done {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    visibility: hidden;
+  }
+  .pd__copy-btn.is-copied .pd__copy-label {
+    visibility: hidden;
+  }
+  .pd__copy-btn.is-copied .pd__copy-done {
+    visibility: visible;
+  }
+  .pd__copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
   .pd__nav {
     display: flex;
     gap: 8px;
@@ -540,8 +603,12 @@ const items = posters.map((p, i) => ({
       flex-direction: column;
       align-items: stretch;
     }
-    .pd__link {
+    .pd__link,
+    .pd__copy-btn {
       justify-content: center;
+    }
+    .pd__copy-btn {
+      width: 100%;
     }
     .pd__nav {
       justify-content: space-between;
@@ -602,8 +669,53 @@ const items = posters.map((p, i) => ({
     openDialog(dialog);
   };
 
+  // 「このポスターのURLをコピー」。フラグメント付きのこのページの URL をクリップボードへ（タイムテーブルと同じ仕組み）
+  const posterUrl = (fragment: string) => `${location.origin}${location.pathname}#${fragment}`;
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // clipboard API が使えない環境（http や古いブラウザ）向けの代替
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }
+  };
+  const copyTimers = new WeakMap<HTMLElement, number>();
+  const copyPosterUrl = async (btn: HTMLElement) => {
+    const ok = await copyText(posterUrl(btn.dataset.copyFragment ?? ''));
+    const status = btn.parentElement?.querySelector('.pd__copy-status');
+    if (!ok) {
+      if (status) status.textContent = 'コピーできませんでした。アドレスバーの URL をコピーしてください';
+      return;
+    }
+    btn.classList.add('is-copied');
+    if (status) status.textContent = 'URL をコピーしました';
+    window.clearTimeout(copyTimers.get(btn));
+    copyTimers.set(
+      btn,
+      window.setTimeout(() => {
+        btn.classList.remove('is-copied');
+        if (status) status.textContent = '';
+      }, 2000),
+    );
+  };
+
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
+    const copyBtn = target.closest<HTMLElement>('[data-copy-fragment]');
+    if (copyBtn) {
+      copyPosterUrl(copyBtn);
+      return;
+    }
     const opener = target.closest<HTMLElement>('[data-dialog]');
     if (opener) {
       const dialog = document.getElementById(opener.dataset.dialog ?? '');
