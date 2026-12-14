@@ -125,9 +125,6 @@ const facts = [event.date_label, venueShort, ...ls.hero.facts];
                 </a>
               )}
               {s.catch && <p class="speaker__catch">{s.catch}</p>}
-              <div class="speaker__bio">
-                {s.bio.map((line) => <p>{line}</p>)}
-              </div>
             </li>
           ))
         }
@@ -162,10 +159,6 @@ const facts = [event.date_label, venueShort, ...ls.hero.facts];
           ))
         }
       </ol>
-      <div class="format">
-        <strong class="format__title">{ls.topics.format.title}</strong>
-        <p class="format__body">{ls.topics.format.body}</p>
-      </div>
     </div>
   </section>
 
@@ -699,18 +692,6 @@ const facts = [event.date_label, venueShort, ...ls.hero.facts];
     text-align: left;
   }
 
-  .speaker__bio {
-    margin-top: 12px;
-    font-size: 14px;
-    line-height: 1.9;
-    color: var(--c-text-muted);
-    text-align: left;
-  }
-
-  .speaker__bio p + p {
-    margin-top: 0.4em;
-  }
-
   /* ---- 何を話すか：3カード ---- */
   .topics {
     display: grid;
@@ -748,35 +729,6 @@ const facts = [event.date_label, venueShort, ...ls.hero.facts];
 
   .topics__body {
     margin-top: 12px;
-    font-size: 15px;
-    line-height: 1.9;
-  }
-
-  /* 形式：テーマと同格に目立たせる（差別化要素なので） */
-  .format {
-    max-width: 760px;
-    margin: 32px auto 0;
-    padding: 22px 28px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: var(--radius);
-    background: rgba(255, 255, 255, 0.1);
-    text-align: center;
-  }
-
-  .format__title {
-    display: inline-block;
-    padding: 2px 14px;
-    border-radius: 999px;
-    background: var(--c-white);
-    color: var(--c-purple);
-    font-family: var(--font-head);
-    font-weight: 800;
-    font-size: 13px;
-    letter-spacing: 0.08em;
-  }
-
-  .format__body {
-    margin-top: 10px;
     font-size: 15px;
     line-height: 1.9;
   }
@@ -1110,10 +1062,6 @@ const facts = [event.date_label, venueShort, ...ls.hero.facts];
 
     .topics__item {
       padding: 28px 22px 26px;
-    }
-    .format {
-      padding: 18px 20px;
-      text-align: left;
     }
 
     .steps__item {
