@@ -232,7 +232,6 @@ export interface LunchSessionSpeaker {
   role: string;
   /** 名前の下に出す一言（この人から何が聞けるか） */
   catch?: string;
-  bio: string[];
   /** X のプロフィールURL */
   x?: string;
   /** ローカル画像が無いときに使う画像URL */
@@ -266,7 +265,6 @@ export interface LunchSessionConfig {
     label: string;
     title: string;
     items: { title: string; body: string }[];
-    format: { title: string; body: string };
   };
   background: {
     label: string;
