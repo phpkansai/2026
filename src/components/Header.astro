@@ -1,4 +1,5 @@
 ---
+import { isExternal, linkAttrs } from '../lib/links';
 import { site } from '../lib/data';
 import { slot } from '../lib/slots';
 import { resolveTimetableHref } from '../lib/fortee';
@@ -14,19 +15,20 @@ const anchor = (id: string) => (subpage ? `/#${id}` : `#${id}`);
 
 const logo = slot('logo-header');
 const timetableHref = await resolveTimetableHref();
-const timetableExternal = timetableHref.startsWith('http');
+const timetableExternal = isExternal(timetableHref);
 
 const navItems = [
   { label: '開催概要', href: anchor('overview') },
   { label: '行動規範', href: '/coc/' },
-  { label: 'タイムテーブル', href: timetableHref, external: timetableExternal, show: site.sections.timetable },
-  { label: 'スポンサー', href: anchor('sponsors'), show: site.sections.sponsors },
-  { label: 'スタッフ', href: anchor('staff'), show: site.sections.staff },
+  // 出す / 出さないは site.yaml の nav。セクション自体が非表示（sections）なら出さない
+  { label: 'タイムテーブル', href: timetableHref, external: timetableExternal, show: site.nav.timetable },
+  { label: 'スポンサー', href: anchor('sponsors'), show: site.nav.sponsors && site.sections.sponsors },
+  { label: 'スタッフ', href: anchor('staff'), show: site.nav.staff && site.sections.staff },
   // ナビ末尾はヒーローの主ボタン（cta.primary）と同じ文言・飛び先
   {
     label: site.cta.primary.label,
     href: site.cta.primary.href.startsWith('#') ? anchor(site.cta.primary.href.slice(1)) : site.cta.primary.href,
-    external: site.cta.primary.href.startsWith('http'),
+    external: isExternal(site.cta.primary.href),
     show: site.cta.primary.href !== '#recruit' || site.sections.recruit,
   },
 ].filter((item) => item.show !== false);
@@ -58,8 +60,7 @@ const navItems = [
             <li>
               <a
                 href={item.href}
-                target={item.external ? '_blank' : undefined}
-                rel={item.external ? 'noopener noreferrer' : undefined}
+                {...linkAttrs(item.href)}
               >
                 {item.label}
                 {item.external && (
@@ -74,12 +75,12 @@ const navItems = [
       </ul>
       <ul class="header__social">
         <li>
-          <a href={site.links.x} target="_blank" rel="noopener noreferrer" aria-label="X (旧Twitter)">
+          <a href={site.links.x} {...linkAttrs(site.links.x)} aria-label="X (旧Twitter)">
             <XIcon />
           </a>
         </li>
         <li>
-          <a href={site.links.note} target="_blank" rel="noopener noreferrer" aria-label="note">
+          <a href={site.links.note} {...linkAttrs(site.links.note)} aria-label="note">
             <NoteIcon />
           </a>
         </li>

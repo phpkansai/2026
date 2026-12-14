@@ -128,6 +128,8 @@ export interface ForteeProposal {
     avatar_url?: string;
   };
   created: string; // ISO
+  /** タイムテーブルに載っている枠。ポスターセッションのように枠を持たない発表は null */
+  timetable?: { track: string; starts_at: string; length_min: number } | null;
 }
 
 /** プロポーザルAPIのURL（ブラウザからの取得にも使う） */

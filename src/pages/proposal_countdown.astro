@@ -4,6 +4,7 @@
  * 締切・本文は site.yaml の proposal_countdown。
  * 応募数・新着はビルド時の値で初期表示し、ブラウザで fortee API を10秒ごとに取り直す。
  */
+import { linkAttrs } from '../lib/links';
 import Base from '../layouts/Base.astro';
 import Cloud from '../components/Cloud.astro';
 import ArrowOutwardIcon from '../components/icons/ArrowOutwardIcon.astro';
@@ -83,7 +84,7 @@ const description = closedAtBuild
           プロポーザル募集は<strong>{cd.deadline_label}</strong>までです！
         </p>
 
-        <a class="btn btn--lg pc-btn" href={site.links.proposal} target="_blank" rel="noopener noreferrer" data-cfp>
+        <a class="btn btn--lg pc-btn" href={site.links.proposal} {...linkAttrs(site.links.proposal)} data-cfp>
           <span data-cfp-label>forteeで応募する</span>
           <span class="pc-btn__arrow"><ArrowOutwardIcon /></span>
         </a>
@@ -104,7 +105,7 @@ const description = closedAtBuild
             {
               initialLatest.map((p) => (
                 <li class="pc-latest__item">
-                  <a href={p.url} target="_blank" rel="noopener noreferrer">
+                  <a href={p.url} {...linkAttrs(p.url)}>
                     <span class="pc-latest__name">{p.title}</span>
                     <span class="pc-latest__speaker">発表者：{p.speaker.name}</span>
                   </a>
@@ -131,12 +132,12 @@ const description = closedAtBuild
             <h3>トークテーマに迷ったら</h3>
             <p>{cd.requestalk.body}</p>
             <p>
-              <a href={cd.requestalk.url} target="_blank" rel="noopener noreferrer">{cd.requestalk.link_label}</a>
+              <a href={cd.requestalk.url} {...linkAttrs(cd.requestalk.url)}>{cd.requestalk.link_label}</a>
             </p>
           </div>
 
           <p class="pc-about__cta">
-            <a class="btn btn--lg pc-btn" href={site.links.proposal} target="_blank" rel="noopener noreferrer" data-cfp>
+            <a class="btn btn--lg pc-btn" href={site.links.proposal} {...linkAttrs(site.links.proposal)} data-cfp>
               <span data-cfp-label>forteeで応募する</span>
               <span class="pc-btn__arrow"><ArrowOutwardIcon /></span>
             </a>

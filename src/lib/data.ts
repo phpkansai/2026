@@ -19,7 +19,7 @@ export interface SponsorTier {
 
 export interface CtaLink {
   label: string;
-  /** "#xxx" ならページ内スクロール、http で始まれば外部リンク */
+  /** "#xxx" ならページ内スクロール、"/xxx/" ならサイト内の別ページ、http で始まれば外部リンク */
   href: string;
 }
 
@@ -61,8 +61,8 @@ export interface SiteConfig {
   cta: {
     /** ヒーローの主ボタン（ピンク塗り）。ナビ末尾のリンクにも使う */
     primary: CtaLink;
-    /** ヒーローの副ボタン（白抜き）。省略すると出ない */
-    secondary?: CtaLink;
+    /** ヒーローの副ボタン（白抜き）。1つでも複数でもよい。省略すると出ない */
+    secondary?: CtaLink | CtaLink[];
   };
   links: {
     proposal: string;
@@ -83,7 +83,12 @@ export interface SiteConfig {
     recruit: boolean;
     tickets: boolean;
     timetable_section: boolean;
+  };
+  /** ヘッダーのメニューに出すリンク（開催概要・行動規範・cta.primary は常に出る） */
+  nav: {
     timetable: boolean;
+    sponsors: boolean;
+    staff: boolean;
   };
   preview?: { dummy_data?: boolean };
   timetable: {
@@ -92,6 +97,17 @@ export interface SiteConfig {
     button_external: string;
     button_internal: string;
     note?: string;
+  };
+  /** ポスターセッション紹介ページ（/poster-session/）の文言 */
+  poster_session: {
+    title: string;
+    description: string;
+    lead: string[];
+    time_label: string;
+    venue: string;
+    note?: string;
+    fortee_button: string;
+    empty: string;
   };
   news: { limit: number };
   note_articles: { limit: number; more_label?: string };
@@ -137,6 +153,8 @@ export interface SiteConfig {
     title: string;
     /** open のカードが1つも無いときの見出し */
     title_closed?: string;
+    /** open のカードが1つも無いときの見出し下の一文（改行可） */
+    lead_closed?: string;
     /** closed カードのバッジと下段の小見出し */
     closed_label?: string;
     items: RecruitItem[];
@@ -216,6 +234,8 @@ export interface StaffLeader {
 
 export interface StaffConfig {
   leaders: StaffLeader[];
+  /** fortee のグループ名 → サイト上の表記 */
+  rename?: Record<string, string>;
   role_order: string[];
   extra: { name: string; role?: string; url?: string; image?: string }[];
   hide: string[];
@@ -301,3 +321,16 @@ export const localNews = loadYaml<LocalNews[]>('news.yaml') ?? [];
 export const staffConfig = loadYaml<StaffConfig>('staff.yaml');
 export const localTimetable = loadYaml<LocalTimetableItem[]>('timetable.yaml') ?? [];
 export const lunchSession = loadYaml<LunchSessionConfig>('lunch-session.yaml');
+
+/**
+ * posters.yaml の1件。fortee からポスターセッションの採択一覧が取れないときの控え（lib/posters.ts）。
+ */
+export interface LocalPoster {
+  title: string;
+  speaker: string;
+  speaker_twitter?: string;
+  speaker_avatar?: string;
+  url?: string;
+  abstract?: string;
+}
+export const localPosters = loadYaml<LocalPoster[]>('posters.yaml') ?? [];

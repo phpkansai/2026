@@ -4,19 +4,25 @@
  * status: open のカードは上段に大きく、closed のカードは下段「受付終了」に小さく薄く並べる（参考情報として残す用）。
  */
 import { site } from '../lib/data';
+import { linkAttrs } from '../lib/links';
 import RecruitIcon from './icons/RecruitIcon.astro';
 import ArrowOutwardIcon from './icons/ArrowOutwardIcon.astro';
 const { recruit } = site;
 const openItems = recruit.items.filter((item) => item.status !== 'closed');
 const closedItems = recruit.items.filter((item) => item.status === 'closed');
-const title = openItems.length > 0 ? recruit.title : (recruit.title_closed ?? recruit.title);
+const allClosed = openItems.length === 0;
+const title = allClosed ? (recruit.title_closed ?? recruit.title) : recruit.title;
+const lead = allClosed ? recruit.lead_closed : undefined;
 const closedLabel = recruit.closed_label ?? '受付終了';
 const nl2br = (text: string) => text.trim().replace(/\n/g, '<br />');
 ---
 
 <section class="section recruit" id="recruit">
   <div class="container recruit__inner">
-    <h2 class="section-title section-title--purple">{title}</h2>
+    <div>
+      <h2 class="section-title section-title--purple">{title}</h2>
+      {lead && <p class="section-lead" set:html={nl2br(lead)} />}
+    </div>
 
     {
       openItems.length > 0 && (
@@ -36,7 +42,7 @@ const nl2br = (text: string) => text.trim().replace(/\n/g, '<br />');
                   <span>{item.closed_note}</span>
                 </p>
               )}
-              <a class="btn recruit__btn" href={item.url} target="_blank" rel="noopener noreferrer">
+              <a class="btn recruit__btn" href={item.url} {...linkAttrs(item.url)}>
                 {item.button}
                 <span class="recruit__arrow">
                   <ArrowOutwardIcon />
@@ -65,7 +71,7 @@ const nl2br = (text: string) => text.trim().replace(/\n/g, '<br />');
                   </h4>
                   {item.deadline && <p class="recruit__closed-deadline">{item.deadline}</p>}
                   {item.description && <p class="recruit__closed-desc" set:html={nl2br(item.description)} />}
-                  <a class="recruit__closed-link" href={item.url} target="_blank" rel="noopener noreferrer">
+                  <a class="recruit__closed-link" href={item.url} {...linkAttrs(item.url)}>
                     {item.button}
                     <span class="recruit__arrow recruit__arrow--sm">
                       <ArrowOutwardIcon />

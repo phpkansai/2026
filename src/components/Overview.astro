@@ -1,4 +1,5 @@
 ---
+import { linkAttrs } from '../lib/links';
 import { site } from '../lib/data';
 const { venue, event, overview } = site;
 // 開催概要の本文は実行委員長の挨拶（Message）に統合済み。ここは参加資格と会場カードのみ。
@@ -48,7 +49,7 @@ const { venue, event, overview } = site;
             />
           </div>
           <p class="overview__maplink">
-            <a href={venue.map_link_url} target="_blank" rel="noopener noreferrer">
+            <a href={venue.map_link_url} {...linkAttrs(venue.map_link_url)}>
               Googleマップで開く
             </a>
           </p>

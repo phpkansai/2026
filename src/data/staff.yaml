@@ -3,7 +3,9 @@
 #   leaders    … 先頭に大きく出す人（実行委員長・副実行委員長）。X のハンドル（@ 無し）で指定。
 #                fortee のスタッフのうちこのハンドルの人が、fortee 上のグループに関係なく先頭に役職バッジ付きで表示されます。
 #                fortee 側のグループ名が role と同じ場合（例: グループ「実行委員長」）も同じ扱いになります。
-#   role_order … グループ（fortee のグループ名）の表示順。ここに無いグループは末尾に出ます。
+#   rename     … fortee のグループ名をサイト上の表記に置き換える（例: コアスタッフ → 実行委員会）。
+#                role_order / extra の role は置き換え後の名前で書いてください。
+#   role_order … グループ（置き換え後のグループ名）の表示順。ここに無いグループは末尾に出ます。
 #   extra      … fortee に登録していない人を追加したい場合。
 #                image は src/assets/staff/ のファイル名、または URL。role はグループ名（leaders の role なら先頭に出ます）。
 #                fortee に同じハンドル or 同じ名前の人が登録されたら、extra の方は自動で無視されます（二重表示しない）。
@@ -15,8 +17,11 @@ leaders:
   - role: "副実行委員長"
     twitter: "ippey_s"
 
+rename:
+  "コアスタッフ": "実行委員会"
+
 role_order:
-  - "コアスタッフ"
+  - "実行委員会"
   - "当日スタッフ"
 
 extra:
@@ -26,7 +31,7 @@ extra:
     url: "https://twitter.com/ippey_s"
     image: "https://fortee.jp/files/phpcon-kansai2025/avatar/0328f74b-085e-4900-96e2-d8c6734942ff.jpg"
 #  - name: "山田 太郎"
-#    role: "コアスタッフ"
+#    role: "実行委員会"
 #    url: "https://x.com/example"
 #    image: "yamada.jpg"
 
