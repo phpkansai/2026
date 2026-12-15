@@ -114,7 +114,7 @@
 - name: "HACK.BAR京都店"
   tier: bronze
   url: "https://kyoto.hack.bar/"
-  logo: "hackbar.png"
+  logo: "hackbar-white.png"
 
 - name: "株式会社カーネクスト"
   tier: bronze
