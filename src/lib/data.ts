@@ -254,6 +254,8 @@ export interface LunchSessionSpeaker {
   catch?: string;
   /** X のプロフィールURL */
   x?: string;
+  /** 参加形態の補足（例: "オンライン参加"）。ヒーローと登壇者カードにバッジで出す。会場に来る人は書かない */
+  attendance?: string;
   /** ローカル画像が無いときに使う画像URL */
   image?: string;
 }

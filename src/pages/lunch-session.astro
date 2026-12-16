@@ -75,6 +75,7 @@ const facts = [event.date_label, venueShort, ...ls.hero.facts];
                 </span>
                 <span class="strip__name">{s.name}</span>
                 <span class="strip__role">{s.short_role}</span>
+                {s.attendance && <span class="strip__attendance">{s.attendance}</span>}
               </a>
             </li>
           ))
@@ -119,6 +120,7 @@ const facts = [event.date_label, venueShort, ...ls.hero.facts];
               </span>
               <p class="speaker__role">{s.role}</p>
               <h3 class="speaker__name">{s.name}</h3>
+              {s.attendance && <p class="speaker__attendance">{s.attendance}</p>}
               {s.handle && (
                 <a class="speaker__x" href={s.x} target="_blank" rel="noopener noreferrer">
                   <span class="speaker__x-icon"><XIcon /></span>@{s.handle}
@@ -523,6 +525,19 @@ const facts = [event.date_label, venueShort, ...ls.hero.facts];
     opacity: 0.85;
   }
 
+  /* 参加形態の補足（オンライン参加など）。白フチのピルで顔写真の下に出す */
+  .strip__attendance {
+    margin-top: 6px;
+    padding: 2px 10px;
+    border: 1.5px solid rgba(255, 255, 255, 0.8);
+    border-radius: 999px;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+  }
+
   .hero__facts {
     display: flex;
     flex-wrap: wrap;
@@ -658,6 +673,20 @@ const facts = [event.date_label, venueShort, ...ls.hero.facts];
     font-size: 22px;
     letter-spacing: 0.06em;
     color: var(--c-text);
+  }
+
+  /* 参加形態の補足（オンライン参加など）。来場すると誤解されないよう名前の直下に出す */
+  .speaker__attendance {
+    margin-top: 8px;
+    padding: 2px 12px;
+    border: 2px solid var(--c-purple);
+    border-radius: 999px;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    color: var(--c-purple);
   }
 
   .speaker__x {
