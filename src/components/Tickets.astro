@@ -11,6 +11,8 @@ import TicketIcon from './icons/TicketIcon.astro';
 import ArrowOutwardIcon from './icons/ArrowOutwardIcon.astro';
 import Cloud from './Cloud.astro';
 const { tickets } = site;
+/** 延長前の期限（空なら取り消し線と「延長しました」は出さない） */
+const oldDeadline = tickets.sticker_deadline_old_label?.trim() || '';
 ---
 
 <section class="section tickets" id="tickets">
@@ -20,7 +22,8 @@ const { tickets } = site;
 
     <div class="tickets__sticker">
       <p class="tickets__note">
-        PHPerシール特典付きチケットは<strong class="tickets__deadline">{tickets.sticker_deadline_label}</strong>まで！
+        {oldDeadline && <span class="tickets__extended">締切を延長しました！</span>}
+        PHPerシール特典付きチケットは{oldDeadline && <del class="tickets__old">{oldDeadline}</del>}<strong class="tickets__deadline">{tickets.sticker_deadline_label}</strong>まで！
       </p>
       <a class="tickets__link" href={tickets.phper_sticker.page} {...linkAttrs(tickets.phper_sticker.page)}>
         {tickets.phper_sticker.link_label}
@@ -144,6 +147,29 @@ const { tickets } = site;
     font-size: 1.5em;
     font-weight: 800;
     color: var(--c-pink);
+  }
+
+  /* 延長前の期限（取り消し線）と「締切を延長しました」のラベル */
+  .tickets__old {
+    margin-right: 0.3em;
+    font-size: 1.1em;
+    font-weight: 700;
+    color: var(--c-text-muted);
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+
+  .tickets__extended {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 8px;
+    padding: 2px 14px;
+    border-radius: 999px;
+    background: var(--c-pink);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--c-white);
   }
 
   /* 枠線だけのピンクのボタン（お誘いチケットとは / PHPerシールについて） */

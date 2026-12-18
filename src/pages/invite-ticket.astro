@@ -7,11 +7,14 @@
 import { linkAttrs } from '../lib/links';
 import Base from '../layouts/Base.astro';
 import ArrowOutwardIcon from '../components/icons/ArrowOutwardIcon.astro';
+import Deadline from '../components/Deadline.astro';
 import { site } from '../lib/data';
 
 const { tickets, event } = site;
 const { invite, regular } = tickets;
 const deadline = tickets.sticker_deadline_label;
+/** 延長前の期限（空なら取り消し線と「延長しました」の断りは出さない） */
+const oldDeadline = tickets.sticker_deadline_old_label?.trim() || '';
 
 const examples = [
   `${event.name}に行きたいんだけど、一緒に行くと安くなるからどう？`,
@@ -105,7 +108,7 @@ const peatixHelp = [
           <p>チケットについて、2つお願いがあります。</p>
           <ul>
             <li>
-              チケットは<strong>{deadline}まで</strong>に購入してください
+              チケットは<Deadline label={deadline} old={oldDeadline} suffix="まで" />に購入してください{oldDeadline && '（締切を延長しました）'}
             </li>
             <li>お誘いチケットは<strong>購入後すみやかに譲渡</strong>してください</li>
           </ul>
@@ -113,10 +116,10 @@ const peatixHelp = [
             PHPerシールを希望する方は、ご自身のチケット番号と参加者名を添えて画像投稿フォームへ投稿する必要があります。お誘いチケットは、譲渡先の方が受け取りを完了してからでないと、購入者・譲渡先のどちらも正しいチケット情報で投稿できません。
           </p>
           <p>
-            そのため、チケットはできるだけ{deadline}までに購入し、お誘いチケットの譲渡も購入後すぐにお願いします。詳しくは<a href={tickets.phper_sticker.page}>{tickets.phper_sticker.link_label}</a>をご覧ください。
+            そのため、チケットはできるだけ<Deadline label={deadline} old={oldDeadline} suffix="まで" />に購入し、お誘いチケットの譲渡も購入後すぐにお願いします。詳しくは<a href={tickets.phper_sticker.page}>{tickets.phper_sticker.link_label}</a>をご覧ください。
           </p>
           <p>
-            <small>※ {deadline}を過ぎてもチケットは購入できますが、当日のPHPerシールの配布は保証できません。</small>
+            <small>※ <Deadline label={deadline} old={oldDeadline} />を過ぎてもチケットは購入できますが、当日のPHPerシールの配布は保証できません。</small>
           </p>
         </div>
 

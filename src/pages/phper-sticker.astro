@@ -11,10 +11,13 @@ import Base from '../layouts/Base.astro';
 import ArrowOutwardIcon from '../components/icons/ArrowOutwardIcon.astro';
 import { site } from '../lib/data';
 import { phperStickerImages } from '../lib/assets';
+import Deadline from '../components/Deadline.astro';
 
 const { tickets, event, links } = site;
 const { phper_sticker: sticker, invite } = tickets;
 const deadline = sticker.deadline_label;
+/** 延長前の期限（空なら取り消し線と「延長しました」の断りは出さない） */
+const oldDeadline = sticker.deadline_old_label?.trim() || '';
 const formUrl = sticker.form_url?.trim() ?? '';
 const hasForm = formUrl.length > 0;
 // 開発サーバーでは、画像がまだ無い場所にグレーの枠を出してファイル名を知らせる
@@ -96,7 +99,7 @@ const peatixHelp = {
 <Base
   title="PHPerシールについて"
   subpage
-  description={`${event.name}では今年もPHPerシールを配布します。希望される方は${deadline}までにチケットの購入と画像投稿フォームへの投稿をお願いします。`}
+  description={`${event.name}では今年もPHPerシールを配布します。${oldDeadline ? `申し込み締切を${oldDeadline}から${deadline}に延長しました。` : ''}希望される方は${deadline}までにチケットの購入と画像投稿フォームへの投稿をお願いします。`}
   ogImage="/images/ogp-phper-sticker.png"
 >
   <section class="section section--pink">
@@ -107,7 +110,13 @@ const peatixHelp = {
         <div class="prose sticker">
           <p class="sticker__lead">
             {event.name}では、今年も<strong>PHPerシール</strong>を配布します！<br />
-            希望する方は<strong>{deadline}まで</strong>に、チケットの購入と画像投稿フォームへの投稿をお願いします。
+            希望する方は<Deadline label={deadline} old={oldDeadline} suffix="まで" />に、チケットの購入と画像投稿フォームへの投稿をお願いします。
+            {oldDeadline && (
+              <>
+                <br />
+                <span class="sticker__extended">申し込み締切を{deadline}まで延長しました！</span>
+              </>
+            )}
           </p>
           {
             hasForm && (
@@ -155,7 +164,7 @@ const peatixHelp = {
 
           <h2>申し込みの流れと締切</h2>
           <p>
-            <strong>{deadline}まで</strong>に、次の手続きをすべて済ませてください。
+            <Deadline label={deadline} old={oldDeadline} suffix="まで" />に、次の手続きをすべて済ませてください{oldDeadline && '（締切を延長しました）'}。
           </p>
           <ol class="sticker__steps">
             <li>Peatixでチケットを購入する（譲ってもらう方は、Peatixで受け取り手続きを済ませる）</li>
@@ -244,7 +253,9 @@ const peatixHelp = {
             <li>
               相手の受け取りが完了してから、自分のチケット番号でフォームに投稿してください。譲渡が終わるまでは、どの番号があなたのチケットになるか確定しないためです。
             </li>
-            <li>相手にも、このページと{deadline}の締切を伝えてください。</li>
+            <li>
+              相手にも、このページと締切（<Deadline label={deadline} old={oldDeadline} />{oldDeadline && 'に延長しました'}）を伝えてください。
+            </li>
           </ul>
           <h3>譲渡が終わったかどうかはこの表示で確認</h3>
           <p>
@@ -313,6 +324,19 @@ const peatixHelp = {
 
   .sticker strong {
     color: var(--c-pink-dark);
+  }
+
+  /* 「申し込み締切を延長しました！」の断り */
+  .sticker__extended {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 14px;
+    border-radius: 999px;
+    background: var(--c-pink);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.8;
+    color: var(--c-white);
   }
 
   /* 画像・名前の使われ方の注意点 */
