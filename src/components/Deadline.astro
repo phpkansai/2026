@@ -1,0 +1,44 @@
+---
+/**
+ * 期限の表示。old（延長前の期限）があれば取り消し線付きで先に出し、その後ろに現在の期限を太字で出す。
+ * 延長が終わって old を空にすれば、現在の期限だけの表示に戻る。
+ * 使用例: <Deadline label="2026年12月26日" old="2026年12月19日" suffix="まで" />
+ *   → <del>2026年12月19日</del> <strong>2026年12月26日まで</strong>
+ */
+interface Props {
+  /** 現在の期限 */
+  label: string;
+  /** 延長前の期限（任意）。取り消し線で表示 */
+  old?: string;
+  /** 現在の期限の直後に続ける語（「まで」など）。太字に含める */
+  suffix?: string;
+}
+const { label, old, suffix = '' } = Astro.props;
+---
+
+<span class="deadline">{
+  old && (
+    <>
+      <del class="deadline__old"><span class="deadline__sr">延長前の締切：</span>{old}</del>{' '}
+    </>
+  )
+}<strong class="deadline__new">{label}{suffix}</strong></span>
+
+<style>
+  /* 読み上げ専用（取り消し線は音声で区別されないため、旧期限であることを言葉で補う） */
+  .deadline__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .deadline__old {
+    color: var(--c-text-muted);
+    font-weight: 400;
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+</style>

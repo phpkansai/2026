@@ -177,7 +177,9 @@ tickets:
   button: "Peatixで購入"
   sale_notice: "※チケット購入のリンクは後日公開します。"
   # PHPerシールが保証されるチケット購入・譲渡・フォーム投稿の期限（トップのチケットカードに出す短い表記。詳細は下の phper_sticker）
-  sticker_deadline_label: "12月19日"
+  sticker_deadline_label: "12月26日"
+  # 延長前の期限。入っているあいだは取り消し線付きで併記し「締切を延長しました」の断りを出す。延長の告知が不要になったら空にする
+  sticker_deadline_old_label: "12月19日"
   regular:
     title: "通常チケット"
     price: "2,000円"
@@ -197,7 +199,9 @@ tickets:
     page: "/phper-sticker/"
     link_label: "PHPerシールについて"
     # チケット購入・譲渡・フォーム投稿をすべて終えてほしい日
-    deadline_label: "2026年12月19日"
+    deadline_label: "2026年12月26日"
+    # 延長前の期限。入っているあいだは取り消し線付きで併記し「延長しました」の断りを出す。不要になったら空にする
+    deadline_old_label: "2026年12月19日"
     # 画像投稿フォーム（Googleフォーム）のURL。空のあいだはボタンが「準備中」表示になります
     form_url: "https://fortee.jp/phpcon-kansai2026/go/sticker-form"
     form_button: "画像投稿フォームへ"
