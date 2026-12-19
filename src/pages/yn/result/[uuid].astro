@@ -1,0 +1,360 @@
+---
+/**
+ * おすすめトーク診断の結果ページ（/yn/result/<UUID>/）。結果に出せるトーク・LT・ポスターすべてについて生成する。
+ *   - OGP 画像は /images/yn-questions/<UUID>.png（ビルド時に自動生成。src/pages/images/yn-questions/[uuid].png.ts）
+ *   - シェアするのはこのページの URL（クエリ無し）。シェアされたリンクから来た人にも同じページを見せる
+ *   - 診断から来たとき（?lt=&poster= 付き）は「あなたにおすすめなのは…」とシェアボタン・「もう一度診断する」（同じ設定で /yn/ へ）
+ *     クエリ無し（シェアされたリンクから来た人）は見出しを変え、「あなたも診断してみる」を出す
+ *   - GTM（dataLayer）に yn_share（method, talk_uuid）/ yn_restart を送る
+ */
+import Base from '../../../layouts/Base.astro';
+import ArrowOutwardIcon from '../../../components/icons/ArrowOutwardIcon.astro';
+import { site } from '../../../lib/data';
+import { linkAttrs } from '../../../lib/links';
+import { slot } from '../../../lib/slots';
+import { categoryLabel, loadYnTalks, yn, type YnTalk } from '../../../lib/yn';
+
+export async function getStaticPaths() {
+  const talks = await loadYnTalks();
+  return talks.map((talk) => ({ params: { uuid: talk.uuid }, props: { talk } }));
+}
+
+const { talk } = Astro.props as { talk: YnTalk };
+const r = yn.result;
+const mascot = slot('footer-mascot');
+const base = site.url.replace(/\/$/, '');
+const pageUrl = `${base}/yn/result/${talk.uuid}/`;
+
+const shortTitle = talk.title.length > 40 ? `${talk.title.slice(0, 40)}…` : talk.title;
+const shareText = r.share_text.replace('{title}', shortTitle);
+const share = {
+  x: `https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`,
+  facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}`,
+  line: `https://line.me/R/msg/text/?${encodeURIComponent(`${shareText}\n${pageUrl}`)}`,
+};
+const copyText = `${shareText}\n${pageUrl}`;
+
+const meta =
+  talk.category === 'poster'
+    ? [site.poster_session.time_label, site.poster_session.venue]
+    : [talk.timeLabel, talk.track].filter(Boolean);
+const siteButton = talk.category === 'poster' ? r.poster_button : r.timetable_button;
+const initial = talk.speaker.name.trim().charAt(0);
+const description = `${yn.title}であなたにおすすめのトークは「${talk.title}」でした。${yn.description}`;
+---
+
+<Base title={yn.title} subpage description={description} ogImage={`/images/yn-questions/${talk.uuid}.png`}>
+  <section class="section section--pink">
+    <div class="container--narrow">
+      <div class="res" data-yn-result data-uuid={talk.uuid}>
+        <p class="res__heading">
+          <span data-own hidden>{r.heading}</span>
+          <span data-shared>{r.heading_shared}</span>
+        </p>
+
+        <article class="card res__card">
+          <p class="res__badges">
+            <span class={`res__badge res__badge--${talk.category}`}>{categoryLabel[talk.category]}</span>
+            {meta.map((m) => <span class="res__meta">{m}</span>)}
+          </p>
+          <h1 class="res__title">{talk.title}</h1>
+          <div class="res__speaker">
+            {
+              talk.speaker.avatar_url ? (
+                <img src={talk.speaker.avatar_url} alt="" width="56" height="56" loading="lazy" decoding="async" />
+              ) : (
+                <span class="res__initial" aria-hidden="true">
+                  {initial}
+                </span>
+              )
+            }
+            <div>
+              <p class="res__speaker-name">{talk.speaker.name}</p>
+              {
+                talk.speaker.twitter && (
+                  <a href={`https://x.com/${talk.speaker.twitter}`} target="_blank" rel="noopener noreferrer">
+                    @{talk.speaker.twitter}
+                  </a>
+                )
+              }
+            </div>
+          </div>
+          {talk.abstract && <p class="res__abstract">{talk.abstract}</p>}
+          <div class="res__links">
+            <a class="btn btn--outline btn--sm" href={talk.siteUrl}>{siteButton}</a>
+            {
+              talk.url && (
+                <a class="btn btn--outline btn--sm" href={talk.url} {...linkAttrs(talk.url)}>
+                  {r.detail_button}
+                  <ArrowOutwardIcon />
+                </a>
+              )
+            }
+          </div>
+          {mascot && <img class="res__mascot" src={mascot} alt="" width="341" height="175" />}
+        </article>
+
+        <div class="res__share" data-own hidden>
+          <p class="res__share-label">{r.share_label}</p>
+          <div class="res__share-buttons">
+            <a class="res__sns res__sns--x" href={share.x} target="_blank" rel="noopener noreferrer" data-share="x">X</a>
+            <a class="res__sns res__sns--facebook" href={share.facebook} target="_blank" rel="noopener noreferrer" data-share="facebook">Facebook</a>
+            <a class="res__sns res__sns--line" href={share.line} target="_blank" rel="noopener noreferrer" data-share="line">LINE</a>
+            <button class="res__sns res__sns--copy" type="button" data-share="copy" data-copy={copyText}>{r.copy_button}</button>
+          </div>
+          <p class="res__copied" role="status" aria-live="polite" data-copied></p>
+        </div>
+
+        <p class="res__actions">
+          <a class="btn btn--lg" href="/yn/" data-retry>
+            <span data-own hidden>{r.retry_button}</span>
+            <span data-shared>{r.try_button}</span>
+          </a>
+        </p>
+
+        <p class="res__disclaimer">{yn.disclaimer}</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script define:vars={{ copiedLabel: yn.result.copied }}>
+  (function () {
+    var root = document.querySelector('[data-yn-result]');
+    if (!root) return;
+    var uuid = root.getAttribute('data-uuid');
+    var params = new URLSearchParams(location.search);
+    // 診断から来たとき（?lt=&poster= 付き）だけ、自分の結果としての表示にする
+    var own = params.has('lt') || params.has('poster');
+    root.querySelectorAll('[data-own]').forEach(function (el) {
+      el.hidden = !own;
+    });
+    root.querySelectorAll('[data-shared]').forEach(function (el) {
+      el.hidden = own;
+    });
+
+    var push = function (data) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push(data);
+    };
+
+    var retry = root.querySelector('[data-retry]');
+    if (retry && own) {
+      var q = new URLSearchParams({ lt: params.get('lt') === '0' ? '0' : '1', poster: params.get('poster') === '0' ? '0' : '1' });
+      retry.setAttribute('href', '/yn/?' + q.toString());
+    }
+    retry &&
+      retry.addEventListener('click', function () {
+        push({ event: 'yn_restart', from: own ? 'result' : 'shared_result', talk_uuid: uuid });
+      });
+
+    var copied = root.querySelector('[data-copied]');
+    root.querySelectorAll('[data-share]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var method = el.getAttribute('data-share');
+        push({ event: 'yn_share', method: method, talk_uuid: uuid });
+        if (method === 'copy' && navigator.clipboard) {
+          navigator.clipboard.writeText(el.getAttribute('data-copy') || '').then(function () {
+            if (!copied) return;
+            copied.textContent = copiedLabel;
+            setTimeout(function () {
+              copied.textContent = '';
+            }, 2000);
+          });
+        }
+      });
+    });
+  })();
+</script>
+
+<style>
+  .res__heading {
+    margin: 0 0 20px;
+    text-align: center;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: clamp(20px, 3vw, 26px);
+    letter-spacing: 0.06em;
+    color: var(--c-purple);
+  }
+
+  .res__card {
+    position: relative;
+    padding-bottom: clamp(72px, 9vw, 88px);
+  }
+
+  .res__badges {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 13px;
+    color: var(--c-text-muted);
+  }
+
+  .res__badge {
+    padding: 2px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    color: var(--c-white);
+    background: var(--c-pink);
+  }
+
+  .res__badge--lt {
+    background: var(--c-purple);
+  }
+
+  .res__badge--poster {
+    background: #2bb3a3;
+  }
+
+  .res__title {
+    margin: 14px 0 0;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: clamp(20px, 3.2vw, 28px);
+    line-height: 1.5;
+  }
+
+  .res__speaker {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .res__speaker img,
+  .res__initial {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    flex: none;
+    object-fit: cover;
+  }
+
+  .res__initial {
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--c-white);
+    background: var(--c-purple);
+  }
+
+  .res__speaker-name {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  .res__speaker a {
+    font-size: 14px;
+    color: var(--c-purple);
+  }
+
+  .res__abstract {
+    margin: 18px 0 0;
+    font-size: 14px;
+    line-height: 1.9;
+    white-space: pre-line;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    overflow: hidden;
+  }
+
+  .res__links {
+    margin-top: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .res__links :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* マスコットは控えめに、カードの右下に小さく */
+  .res__mascot {
+    position: absolute;
+    right: 16px;
+    bottom: 12px;
+    width: 84px;
+    height: auto;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  .res__share {
+    margin-top: 32px;
+    text-align: center;
+  }
+
+  .res__share-label {
+    margin: 0 0 12px;
+    font-weight: 700;
+    color: var(--c-purple);
+  }
+
+  .res__share-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .res__sns {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 20px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--c-white);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .res__sns--x {
+    background: #000000;
+  }
+
+  .res__sns--facebook {
+    background: #1877f2;
+  }
+
+  .res__sns--line {
+    background: #06c755;
+  }
+
+  .res__sns--copy {
+    color: var(--c-purple);
+    background: var(--c-white);
+    border: 2px solid var(--c-purple);
+  }
+
+  .res__copied {
+    min-height: 1.8em;
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--c-purple);
+  }
+
+  .res__actions {
+    margin: 28px 0 0;
+    text-align: center;
+  }
+
+  .res__disclaimer {
+    margin-top: 32px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--c-text-muted);
+  }
+</style>

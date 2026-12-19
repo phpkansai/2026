@@ -1,0 +1,707 @@
+# =============================================================
+# おすすめトーク診断（/yn/）
+#   質問に Yes / No で答えていくと、おすすめのトーク・LT・ポスターが1件決まる診断です。
+#   スタート画面の「LTを含める」「ポスターセッションを含める」（どちらも初期値 ON）の組み合わせごとに、
+#   分岐の木を1本ずつ、計4本書きます。
+#
+#     trees.all        … LT ON  / ポスター ON   → 結果にトーク・LT・ポスターを出せる
+#     trees.no_lt      … LT OFF / ポスター ON   → トーク・ポスター
+#     trees.no_poster  … LT ON  / ポスター OFF  → トーク・LT
+#     trees.talk_only  … LT OFF / ポスター OFF  → トークのみ
+#
+#   1本の木の書き方:
+#     start: 最初の質問のキー
+#     questions:
+#       <質問のキー>:          … 半角英数字・ハイフンなど。画面には出ない（GTM の question_id に使う）
+#         text: "質問文"
+#         yes: <次の質問のキー>              … Yes と答えたときに次の質問へ
+#         no:  { result: <トークのUUID> }    … No と答えたときに結果（fortee のプロポーザル UUID）
+#
+#   トークの UUID は fortee のプロポーザルURL（https://fortee.jp/phpcon-kansai2026/proposal/<UUID>）の末尾です。
+#   後ろに「# タイトル」とコメントを書いておくと読みやすくなります。
+#
+#   ビルド時に検査します:
+#     - エラー（ビルドが止まる）… 存在しない質問のキー、質問のループ、text / yes / no の書き忘れ、4本のうち一部だけ書いてある
+#     - 警告（ビルドは続く）    … 採択済みに無い UUID、その木で出せない種別の結果（例: no_lt の木に LT）、どこからも来ない質問
+#     - ビルドログに木ごとの「結果に出ないトークの件数」も出ます
+#   trees の4本がすべて空のあいだは、/yn/ は「準備中」と表示します。
+#
+#   種別（トーク / LT / ポスター）は fortee のタイムテーブルから自動で決まります（10分以下の枠 = LT、枠なし = ポスター）。
+#   招待ランチセッションなど、fortee のプロポーザルではない枠は結果に出せません。
+#
+#   結果ページは /yn/result/<UUID>/、OGP 画像は /images/yn-questions/<UUID>.png（ビルド時に自動生成）です。
+# =============================================================
+
+# ページタイトル（<title> と見出し）と OGP 用の説明文
+title: "おすすめトーク診断"
+description: "PHPカンファレンス関西2026であなたが聴くべきトークは？ 質問に Yes / No で答えるだけで、あなたにぴったりのトーク・LT・ポスターを紹介します。"
+
+# スタート画面の説明文（1要素1段落）
+lead:
+  - "当日どのトークを聴けばいいか迷っていませんか？"
+  - "かんたんな質問に Yes / No で答えるだけで、あなたにぴったりのトークを紹介します。"
+
+# スタート画面のチェックボックス
+options:
+  lt: "LTを含める"
+  poster: "ポスターセッションを含める"
+
+start_button: "診断をはじめる"
+
+# スタート画面・結果ページの下に出す注意書き
+disclaimer: "本診断はPHPカンファレンス関西2026実行委員会がプロポーザルの内容をもとに作成したものです。実際の発表内容と異なる場合があります。"
+
+result:
+  heading: "あなたにおすすめなのは…"
+  # シェアされたリンクから来た人（診断していない人）に見せる見出し
+  heading_shared: "おすすめトーク診断の結果"
+  detail_button: "forteeで詳細を見る"
+  timetable_button: "タイムテーブルで見る"
+  poster_button: "ポスター紹介ページで見る"
+  share_label: "結果をシェアする"
+  # シェア時の本文。{title} はトークのタイトル（長いときは省略）に置き換わります
+  share_text: "わたしにおすすめのトークは「{title}」でした！ #phpkansai #トーク診断"
+  copy_button: "シェア文をコピー"
+  copied: "コピーしました"
+  retry_button: "もう一度診断する"
+  # シェアされたリンクから来た人向けのボタン
+  try_button: "あなたも診断してみる"
+
+ogp:
+  heading: "わたしにおすすめのトークは…"
+
+# -------------------------------------------------------------
+# 分岐の木（4本）
+#   スプレッドシート「PHPカンファレンス関西2026 トーク一覧（Yes No診断用）」から scripts/yn-sheet-to-yaml.mjs で生成します。
+#     全トーク → all / 通常トーク＋ポスター → no_lt / 通常トーク＋LT → no_poster / 通常トークのみ → talk_only
+# -------------------------------------------------------------
+# ---- ここから下は scripts/yn-sheet-to-yaml.mjs が生成 ----
+# 手で直さず、スプレッドシートを直してからこのスクリプトを実行してください。
+trees:
+  # LT・ポスターとも含める（元のシート: all）
+  all:
+    start: q
+    questions:
+      q:
+        text: "明日の仕事ですぐ使えるヒントがほしい？"
+        yes: qY
+        no: qN
+      qY:
+        text: "いま気になっているのは、目の前のコードのこと？"
+        yes: qYY
+        no: qYN
+      qYY:
+        text: "パフォーマンスやセキュリティで困ったことがある？"
+        yes: qYYY
+        no: qYYN
+      qYYY:
+        text: "気になるのは、速さや重さより「セキュリティ」？"
+        yes: qYYYY
+        no: qYYYN
+      qYYYY:
+        text: "攻撃を防ぐより、漏れたときの被害を小さくしたい？"
+        yes: { result: 234ab3d1-c17f-40da-8da5-91b5ffd8e3dd }   # [通常トーク] 「破られない」守りから「破られても困らない」守りへ
+        no: { result: 6c4712a7-c209-46de-bdc6-1989fd29ebd7 }   # [通常トーク] SaaSを守り抜け!! ― 実際に受けた攻撃から学ぶPHP実装の防御術とAIペネトレーションテスト
+      qYYYN:
+        text: "CIのテストが遅くて困っている？"
+        yes: { result: d28a718d-f859-4fac-a94d-7d06a433fe4d }   # [通常トーク] 5万件のPHP結合テストを1分以内で実行するためにやったこと
+        no: qYYYNN
+      qYYYNN:
+        text: "DBのロックやデッドロックで困ったことがある？"
+        yes: { result: 07cb59a4-4fe8-4844-bb6b-74cb0274ac9d }   # [通常トーク] 二重登録を防ぐlockForUpdate()がデッドロックを招く理由 ― data_locksで見るInnoDBのロック
+        no: { result: 33dcb048-acde-4af4-890d-7b7894374039 }   # [通常トーク] 1本のリクエストから追う、PHP・DB・ブラウザのメモリ使用量
+      qYYN:
+        text: "テストやリファクタリングなど、既存のコードを良くする作業が多い？"
+        yes: qYYNY
+        no: qYYNN
+      qYYNY:
+        text: "テストのことで悩んでいる？"
+        yes: qYYNYY
+        no: qYYNYN
+      qYYNYY:
+        text: "テストケースの組み合わせが多すぎて困っている？"
+        yes: { result: 56f24786-a728-45ed-9e30-e506634af52f }   # [通常トーク] 組み合わせテストと向き合う──ペアワイズ法の考え方と実践
+        no: { result: 5a66c402-37c5-4b3a-8b5b-5937b9ce1e9d }   # [通常トーク] そのテスト、なぜ小さくできない？ 〜6万行のテストを消して見えたPHPコードの境界設計〜
+      qYYNYN:
+        text: "RectorやPHP 8.5の新機能に興味がある？"
+        yes: { result: edcdc9d5-d18a-456f-b791-83e1708642db }   # [通常トーク] ネストした関数呼び出しは安全に Pipe Operator へ変換できるのか？
+        no: { result: 81853d0d-24b0-4d89-9b92-5288262b9bb6 }   # [LT] 『解約予定』をそろえたら、PHPのコードまで直したくなった話
+      qYYNN:
+        text: "AIが書いたPHPコードを読むことが多い？"
+        yes: { result: f5ef4d38-e708-4e2b-8b93-39cfc416c281 }   # [通常トーク] AIと開発するために、PHPの何を理解すべきか
+        no: qYYNNN
+      qYYNNN:
+        text: "使っているフレームワークの選定理由を説明できる？"
+        yes: { result: 84217ca1-3de3-4ecf-ad30-684dc01fdcc7 }   # [通常トーク] 設計の良し悪しを結合バランスで考えてみる
+        no: { result: 71386876-bc1b-4aa1-a919-da6cb77ac731 }   # [通常トーク] 自分が選んでいないフレームワークの選定理由を、今からでも語れるようになろう
+      qYN:
+        text: "AIを開発にどう取り入れるか、考えている？"
+        yes: qYNY
+        no: qYNN
+      qYNY:
+        text: "古いPHPのシステムを抱えている？"
+        yes: qYNYY
+        no: qYNYN
+      qYNYY:
+        text: "バージョンアップの具体的な進め方を知りたい？"
+        yes: qYNYYY
+        no: { result: 4c4b96ed-018d-437b-b2c3-246cbd48abc9 }   # [通常トーク] PHilosoPhy of PHP Tech Debt in the AI Era
+      qYNYYY:
+        text: "Laravelを使っている？"
+        yes: { result: 53887cbb-da24-4454-b9b1-6c2e5830a838 }   # [通常トーク] Laravel 5.8 から最新版まで、稼働中のモノリスを止めずに運んだ 1年間 — AI と一緒にやったモダナイズの全記録
+        no: { result: e8b10edb-bc6f-4229-97e6-b99f051cb8fc }   # [通常トーク] サポート切れのPHP、少しずつ上げるか、そもそも作り直すか
+      qYNYN:
+        text: "AIが作ったものをレビューする立場？"
+        yes: qYNYNY
+        no: qYNYNN
+      qYNYNY:
+        text: "考え方より、明日から使えるレビューのコツがほしい？"
+        yes: { result: 141f3e52-3df3-4f55-9507-8c396861bbf8 }   # [LT] AIの「もっともらしさ」に流されないために ～認知バイアスとレビューの工夫～
+        no: { result: 6703be7c-811b-4349-acd7-28d9ebf4d714 }   # [通常トーク] 責任を "取る" のではなく "持つ" 〜AI時代に人間に残る仕事 2026〜
+      qYNYNN:
+        text: "複数のリポジトリの設定をそろえるのに困っている？"
+        yes: { result: d0c3a08f-05f2-4adf-aee6-3c722b59cfc9 }   # [通常トーク] AIで増えた設定やベストプラクティスを、テンプレートを通じて追従させ続ける技術
+        no: { result: 515a4647-7d51-4c1a-8572-0225b927170b }   # [ポスター] PHP歴が長いほどハマる罠！？ 決定論のPHPと確率論のLLMの境界線 〜自社開発用SkillとEvalの改善でトークンを溶かした話〜
+      qYNN:
+        text: "セキュリティや脆弱性対応が気になる？"
+        yes: qYNNY
+        no: qYNNN
+      qYNNY:
+        text: "脆弱性対応、何から始めればいいか分からない？"
+        yes: { result: 76ded64d-f9a1-4abf-acf6-632f1c0b086f }   # [通常トーク] 「使っているライブラリで脆弱性あるみたいなんだけどどうする」で困らないための脆弱性対応入門
+        no: qYNNYN
+      qYNNYN:
+        text: "サプライチェーン攻撃が気になる？"
+        yes: { result: 294cbeb8-fa98-4ef6-a2a3-193250b4e3a3 }   # [通常トーク] Composerにcooldownがやって来たぞ！(どうやって？)
+        no: { result: 89fcab24-55d0-42e2-b40f-a5ecef3e4c3c }   # [通常トーク] 安全なアプリケーションを保つために、私たちが日頃からできること
+      qYNNN:
+        text: "アプリの動かし方や監視に興味がある？"
+        yes: qYNNNY
+        no: qYNNNN
+      qYNNNY:
+        text: "アプリの遅さやエラーの原因を見える化したい？"
+        yes: { result: 49613dd8-a0b6-4c50-a649-165ebc26c868 }   # [ポスター] New Relic入門
+        no: { result: 57fabb32-36ad-4440-8de8-3c9740a304f4 }   # [LT] そのPHP、クラウドにどう載せる？
+      qYNNNN:
+        text: "長く動いているPHPシステムを抱えている？"
+        yes: { result: 06894421-8c14-4b5c-80a5-4b790748d246 }   # [ポスター] 20年動いたPHP、これからもPHPでいく？
+        no: { result: 25841706-94b8-4e3f-8744-d403f7ed4f62 }   # [通常トーク] PHP 8.6のライセンス変更から学ぶオープンソースライセンス
+      qN:
+        text: "PHPや技術の「中身」をのぞいてみたい？"
+        yes: qNY
+        no: qNN
+      qNY:
+        text: "php-srcやアルゴリズムなど、深い話もどんとこい？"
+        yes: qNYY
+        no: qNYN
+      qNYY:
+        text: "AIやLLMの仕組みに興味がある？"
+        yes: qNYYY
+        no: qNYYN
+      qNYYY:
+        text: "文字コードや日本語の扱いの話が好き？"
+        yes: { result: 93ffdf56-e0e1-4a7a-a4de-303c4f3f6f7a }   # [通常トーク] 𠮷田さんの『𠮷』は、なぜ4トークンなのか — PHP で GPT のトークナイザを書いて、人名の値段を測る
+        no: { result: 891d6b96-1f4b-447e-aa90-e19eaa9cb8a6 }   # [ポスター] LLM は次の1トークンをどう選ぶのか — PHP で Temperature と JSON モードを作って確かめる
+      qNYYN:
+        text: "PHPエンジン（php-src）の中を読んでみたい？"
+        yes: qNYYNY
+        no: qNYYNN
+      qNYYNY:
+        text: "アルゴリズムの話が好き？"
+        yes: { result: 67facf03-ab64-4ff9-b2d0-e011f6d450a7 }   # [LT] PHPのsortは何ソート？
+        no: { result: ec530d14-e341-4c93-939d-4bfae3f96a57 }   # [通常トーク] PHPのシェアードナッシングはどう実現されているのか？php-srcから読み解くリクエストライフサイクル
+      qNYYNN:
+        text: "PHPStanやRectorなどのツールをよく使う？"
+        yes: { result: 12f1d742-2a83-4250-a2c8-7276d011baf9 }   # [通常トーク] 【解説】PHP-Parser 100% 45:00 Part1/1【WR】【初見さん歓迎】
+        no: { result: fefd3887-105f-49da-865c-b5576cd3d8fc }   # [ポスター] phpコマンドが実行されるまで
+      qNYN:
+        text: "歴史の話が好き？"
+        yes: qNYNY
+        no: qNYNN
+      qNYNY:
+        text: "知りたいのはPHPの歴史？"
+        yes: qNYNYY
+        no: { result: 83cb1227-2612-451a-948a-d4c6191a2ba8 }   # [通常トーク] 脆弱性のないソフトウェアはなぜ作れないのか 〜不完全性定理という宿命について〜
+      qNYNYY:
+        text: "ほかの言語との関係も知りたい？"
+        yes: { result: 8bec3394-4f88-48e5-9b07-48d8f346648c }   # [通常トーク] PHPはPerlから何を受け取ったのか
+        no: { result: 90316fff-8ef5-46c1-a14a-69e34dbf24dd }   # [ポスター] 履歴書のアクセスカウンタから始まったPHPの30年史
+      qNYNN:
+        text: "フレームワークを使ってPHPを書いている？"
+        yes: { result: bc872840-211c-42f0-aaa1-4caf6b2e0e6f }   # [LT] フレームワークの外に出てみた
+        no: qNYNNN
+      qNYNNN:
+        text: "自分でもWebサービスを作ってみたい？"
+        yes: { result: 9550a7be-d457-4339-b64f-58bbbcac9325 }   # [ポスター] スタンプラリーに参加して、自分でも作れるサービスStampippi
+        no: { result: e5e4bbdb-e6cf-4d17-8fe7-f85f96175e57 }   # [LT] AI は PHP の暗黙知を読み解けるのか
+      qNN:
+        text: "新しいコミュニティや仲間を探している？"
+        yes: qNNY
+        no: qNNN
+      qNNY:
+        text: "PHP以外の技術にも興味がある？"
+        yes: qNNYY
+        no: qNNYN
+      qNNYY:
+        text: "AIについて学ぶ場を探している？"
+        yes: qNNYYY
+        no: qNNYYN
+      qNNYYY:
+        text: "AIを組織や経営の視点から考えたい？"
+        yes: { result: 446561dc-b1e8-4551-b324-c22cedc89d3e }   # [ポスター] Management & AI Commons Osaka：AI・技術と「人・組織・学習」をつなぐコミュニティづくり
+        no: { result: 513ba3a7-efac-4cb8-9b85-3cfab96281d2 }   # [ポスター] AIと、関西の現場でいっしょに学ぶ。ひも付きなしの勉強会「京橋もくもく組」のつくりかた
+      qNNYYN:
+        text: "TypeScriptを書いている？"
+        yes: { result: 740b1cd9-af52-4497-b293-b396d5c3a8b0 }   # [ポスター] 関西でもTSKaigiは活動しています！「TSKaigi Mashup Kansai」についての紹介
+        no: { result: 17cc8426-3107-40ee-8e80-fcd7be5fe9d0 }   # [ポスター] フロントエンドカンファレンス関西ってなあに？
+      qNNYN:
+        text: "10代、または学生？"
+        yes: { result: 25291b72-96e0-483a-80bc-872208828f41 }   # [ポスター] U18 Developersなるコミュニティ紹介
+        no: qNNYNN
+      qNNYNN:
+        text: "PHP2Shell騒動のとき、対応に追われた？"
+        yes: { result: 1dc1386f-ebea-4fbf-b9c9-0ad7098e7d5d }   # [LT] PHPコミュニティのおかげでPHP2Shellの脆弱性対応を乗り越えられました
+        no: { result: dfd51651-4d66-4e72-b376-bbf29388da92 }   # [LT] 関西のPHPコミュニティーの現在地
+      qNNN:
+        text: "登壇・執筆・ものづくりなど、アウトプットに挑戦したい？"
+        yes: qNNNY
+        no: qNNNN
+      qNNNY:
+        text: "カンファレンスで登壇してみたい？"
+        yes: { result: c8f21fdd-4950-4311-8222-5295a4c86730 }   # [通常トーク] "あなたが次の登壇者？一歩踏み出しきれない、プロポーザル提出までの心理的ハードルの外し方"
+        no: qNNNYN
+      qNNNYN:
+        text: "文章を書くのが好き？"
+        yes: { result: 2d930a8f-a6bb-4ad4-b08e-50301eb3f7ed }   # [ポスター] 技術同人誌を書こう
+        no: { result: c7d09f1d-1bca-4fe0-bc9b-cc34f3bac9e9 }   # [ポスター] 一人でPHP製のオープンソースCMSを作って、ベータ公開まで走ってみた！ー公開から 現在までの道のり
+      qNNNN:
+        text: "転職やキャリアに迷っている？"
+        yes: { result: ec6d573f-3b06-4e25-b2bf-42781f5b68d0 }   # [LT] さあ、ここから何者になりたいか？
+        no: qNNNNN
+      qNNNNN:
+        text: "PHPを学び始めてまだ日が浅い？"
+        yes: { result: aeb2e2b7-9b23-462e-9cc8-424db667e930 }   # [LT] 独学でPHP学んでそのままPHP使う会社に入ってみた
+        no: { result: e5c4b7fe-a2b1-4949-8ccf-b7d905eeba47 }   # [通常トーク] 言語なんて何でもいいAI時代だからこそ、好きなPHPで、生きていく！
+
+  # LTを含めない（トーク・ポスター）（元のシート: no_lt）
+  no_lt:
+    start: q
+    questions:
+      q:
+        text: "明日の仕事ですぐ使えるヒントがほしい？"
+        yes: qY
+        no: qN
+      qY:
+        text: "いま気になっているのは、目の前のコードのこと？"
+        yes: qYY
+        no: qYN
+      qYY:
+        text: "パフォーマンスやセキュリティで困ったことがある？"
+        yes: qYYY
+        no: qYYN
+      qYYY:
+        text: "気になるのは、速さや重さより「セキュリティ」？"
+        yes: qYYYY
+        no: qYYYN
+      qYYYY:
+        text: "攻撃を防ぐより、漏れたときの被害を小さくしたい？"
+        yes: { result: 234ab3d1-c17f-40da-8da5-91b5ffd8e3dd }   # [通常トーク] 「破られない」守りから「破られても困らない」守りへ
+        no: { result: 6c4712a7-c209-46de-bdc6-1989fd29ebd7 }   # [通常トーク] SaaSを守り抜け!! ― 実際に受けた攻撃から学ぶPHP実装の防御術とAIペネトレーションテスト
+      qYYYN:
+        text: "CIのテストが遅くて困っている？"
+        yes: { result: d28a718d-f859-4fac-a94d-7d06a433fe4d }   # [通常トーク] 5万件のPHP結合テストを1分以内で実行するためにやったこと
+        no: qYYYNN
+      qYYYNN:
+        text: "DBのロックやデッドロックで困ったことがある？"
+        yes: { result: 07cb59a4-4fe8-4844-bb6b-74cb0274ac9d }   # [通常トーク] 二重登録を防ぐlockForUpdate()がデッドロックを招く理由 ― data_locksで見るInnoDBのロック
+        no: { result: 33dcb048-acde-4af4-890d-7b7894374039 }   # [通常トーク] 1本のリクエストから追う、PHP・DB・ブラウザのメモリ使用量
+      qYYN:
+        text: "テストやリファクタリングなど、既存のコードを良くする作業が多い？"
+        yes: qYYNY
+        no: qYYNN
+      qYYNY:
+        text: "テストのことで悩んでいる？"
+        yes: qYYNYY
+        no: { result: edcdc9d5-d18a-456f-b791-83e1708642db }   # [通常トーク] ネストした関数呼び出しは安全に Pipe Operator へ変換できるのか？
+      qYYNYY:
+        text: "テストケースの組み合わせが多すぎて困っている？"
+        yes: { result: 56f24786-a728-45ed-9e30-e506634af52f }   # [通常トーク] 組み合わせテストと向き合う──ペアワイズ法の考え方と実践
+        no: { result: 5a66c402-37c5-4b3a-8b5b-5937b9ce1e9d }   # [通常トーク] そのテスト、なぜ小さくできない？ 〜6万行のテストを消して見えたPHPコードの境界設計〜
+      qYYNN:
+        text: "AIが書いたPHPコードを読むことが多い？"
+        yes: { result: f5ef4d38-e708-4e2b-8b93-39cfc416c281 }   # [通常トーク] AIと開発するために、PHPの何を理解すべきか
+        no: qYYNNN
+      qYYNNN:
+        text: "使っているフレームワークの選定理由を説明できる？"
+        yes: { result: 84217ca1-3de3-4ecf-ad30-684dc01fdcc7 }   # [通常トーク] 設計の良し悪しを結合バランスで考えてみる
+        no: { result: 71386876-bc1b-4aa1-a919-da6cb77ac731 }   # [通常トーク] 自分が選んでいないフレームワークの選定理由を、今からでも語れるようになろう
+      qYN:
+        text: "AIを開発にどう取り入れるか、考えている？"
+        yes: qYNY
+        no: qYNN
+      qYNY:
+        text: "古いPHPのシステムを抱えている？"
+        yes: qYNYY
+        no: qYNYN
+      qYNYY:
+        text: "バージョンアップの具体的な進め方を知りたい？"
+        yes: qYNYYY
+        no: { result: 4c4b96ed-018d-437b-b2c3-246cbd48abc9 }   # [通常トーク] PHilosoPhy of PHP Tech Debt in the AI Era
+      qYNYYY:
+        text: "Laravelを使っている？"
+        yes: { result: 53887cbb-da24-4454-b9b1-6c2e5830a838 }   # [通常トーク] Laravel 5.8 から最新版まで、稼働中のモノリスを止めずに運んだ 1年間 — AI と一緒にやったモダナイズの全記録
+        no: { result: e8b10edb-bc6f-4229-97e6-b99f051cb8fc }   # [通常トーク] サポート切れのPHP、少しずつ上げるか、そもそも作り直すか
+      qYNYN:
+        text: "AIが作ったものをレビューする立場？"
+        yes: { result: 6703be7c-811b-4349-acd7-28d9ebf4d714 }   # [通常トーク] 責任を "取る" のではなく "持つ" 〜AI時代に人間に残る仕事 2026〜
+        no: qYNYNN
+      qYNYNN:
+        text: "複数のリポジトリの設定をそろえるのに困っている？"
+        yes: { result: d0c3a08f-05f2-4adf-aee6-3c722b59cfc9 }   # [通常トーク] AIで増えた設定やベストプラクティスを、テンプレートを通じて追従させ続ける技術
+        no: { result: 515a4647-7d51-4c1a-8572-0225b927170b }   # [ポスター] PHP歴が長いほどハマる罠！？ 決定論のPHPと確率論のLLMの境界線 〜自社開発用SkillとEvalの改善でトークンを溶かした話〜
+      qYNN:
+        text: "セキュリティや脆弱性対応が気になる？"
+        yes: qYNNY
+        no: qYNNN
+      qYNNY:
+        text: "脆弱性対応、何から始めればいいか分からない？"
+        yes: { result: 76ded64d-f9a1-4abf-acf6-632f1c0b086f }   # [通常トーク] 「使っているライブラリで脆弱性あるみたいなんだけどどうする」で困らないための脆弱性対応入門
+        no: qYNNYN
+      qYNNYN:
+        text: "サプライチェーン攻撃が気になる？"
+        yes: { result: 294cbeb8-fa98-4ef6-a2a3-193250b4e3a3 }   # [通常トーク] Composerにcooldownがやって来たぞ！(どうやって？)
+        no: { result: 89fcab24-55d0-42e2-b40f-a5ecef3e4c3c }   # [通常トーク] 安全なアプリケーションを保つために、私たちが日頃からできること
+      qYNNN:
+        text: "アプリの動かし方や監視に興味がある？"
+        yes: { result: 49613dd8-a0b6-4c50-a649-165ebc26c868 }   # [ポスター] New Relic入門
+        no: qYNNNN
+      qYNNNN:
+        text: "長く動いているPHPシステムを抱えている？"
+        yes: { result: 06894421-8c14-4b5c-80a5-4b790748d246 }   # [ポスター] 20年動いたPHP、これからもPHPでいく？
+        no: { result: 25841706-94b8-4e3f-8744-d403f7ed4f62 }   # [通常トーク] PHP 8.6のライセンス変更から学ぶオープンソースライセンス
+      qN:
+        text: "PHPや技術の「中身」をのぞいてみたい？"
+        yes: qNY
+        no: qNN
+      qNY:
+        text: "php-srcやアルゴリズムなど、深い話もどんとこい？"
+        yes: qNYY
+        no: qNYN
+      qNYY:
+        text: "AIやLLMの仕組みに興味がある？"
+        yes: qNYYY
+        no: qNYYN
+      qNYYY:
+        text: "文字コードや日本語の扱いの話が好き？"
+        yes: { result: 93ffdf56-e0e1-4a7a-a4de-303c4f3f6f7a }   # [通常トーク] 𠮷田さんの『𠮷』は、なぜ4トークンなのか — PHP で GPT のトークナイザを書いて、人名の値段を測る
+        no: { result: 891d6b96-1f4b-447e-aa90-e19eaa9cb8a6 }   # [ポスター] LLM は次の1トークンをどう選ぶのか — PHP で Temperature と JSON モードを作って確かめる
+      qNYYN:
+        text: "PHPエンジン（php-src）の中を読んでみたい？"
+        yes: { result: ec530d14-e341-4c93-939d-4bfae3f96a57 }   # [通常トーク] PHPのシェアードナッシングはどう実現されているのか？php-srcから読み解くリクエストライフサイクル
+        no: qNYYNN
+      qNYYNN:
+        text: "PHPStanやRectorなどのツールをよく使う？"
+        yes: { result: 12f1d742-2a83-4250-a2c8-7276d011baf9 }   # [通常トーク] 【解説】PHP-Parser 100% 45:00 Part1/1【WR】【初見さん歓迎】
+        no: { result: fefd3887-105f-49da-865c-b5576cd3d8fc }   # [ポスター] phpコマンドが実行されるまで
+      qNYN:
+        text: "歴史の話が好き？"
+        yes: qNYNY
+        no: { result: 9550a7be-d457-4339-b64f-58bbbcac9325 }   # [ポスター] スタンプラリーに参加して、自分でも作れるサービスStampippi
+      qNYNY:
+        text: "知りたいのはPHPの歴史？"
+        yes: qNYNYY
+        no: { result: 83cb1227-2612-451a-948a-d4c6191a2ba8 }   # [通常トーク] 脆弱性のないソフトウェアはなぜ作れないのか 〜不完全性定理という宿命について〜
+      qNYNYY:
+        text: "ほかの言語との関係も知りたい？"
+        yes: { result: 8bec3394-4f88-48e5-9b07-48d8f346648c }   # [通常トーク] PHPはPerlから何を受け取ったのか
+        no: { result: 90316fff-8ef5-46c1-a14a-69e34dbf24dd }   # [ポスター] 履歴書のアクセスカウンタから始まったPHPの30年史
+      qNN:
+        text: "新しいコミュニティや仲間を探している？"
+        yes: qNNY
+        no: qNNN
+      qNNY:
+        text: "学生や若手のエンジニアとつながりたい？"
+        yes: { result: 25291b72-96e0-483a-80bc-872208828f41 }   # [ポスター] U18 Developersなるコミュニティ紹介
+        no: qNNYN
+      qNNYN:
+        text: "AIについて学ぶ場を探している？"
+        yes: qNNYNY
+        no: qNNYNN
+      qNNYNY:
+        text: "AIを組織や経営の視点から考えたい？"
+        yes: { result: 446561dc-b1e8-4551-b324-c22cedc89d3e }   # [ポスター] Management & AI Commons Osaka：AI・技術と「人・組織・学習」をつなぐコミュニティづくり
+        no: { result: 513ba3a7-efac-4cb8-9b85-3cfab96281d2 }   # [ポスター] AIと、関西の現場でいっしょに学ぶ。ひも付きなしの勉強会「京橋もくもく組」のつくりかた
+      qNNYNN:
+        text: "TypeScriptを書いている？"
+        yes: { result: 740b1cd9-af52-4497-b293-b396d5c3a8b0 }   # [ポスター] 関西でもTSKaigiは活動しています！「TSKaigi Mashup Kansai」についての紹介
+        no: { result: 17cc8426-3107-40ee-8e80-fcd7be5fe9d0 }   # [ポスター] フロントエンドカンファレンス関西ってなあに？
+      qNNN:
+        text: "登壇・執筆・ものづくりなど、アウトプットに挑戦したい？"
+        yes: qNNNY
+        no: { result: e5c4b7fe-a2b1-4949-8ccf-b7d905eeba47 }   # [通常トーク] 言語なんて何でもいいAI時代だからこそ、好きなPHPで、生きていく！
+      qNNNY:
+        text: "カンファレンスで登壇してみたい？"
+        yes: { result: c8f21fdd-4950-4311-8222-5295a4c86730 }   # [通常トーク] "あなたが次の登壇者？一歩踏み出しきれない、プロポーザル提出までの心理的ハードルの外し方"
+        no: qNNNYN
+      qNNNYN:
+        text: "文章を書くのが好き？"
+        yes: { result: 2d930a8f-a6bb-4ad4-b08e-50301eb3f7ed }   # [ポスター] 技術同人誌を書こう
+        no: { result: c7d09f1d-1bca-4fe0-bc9b-cc34f3bac9e9 }   # [ポスター] 一人でPHP製のオープンソースCMSを作って、ベータ公開まで走ってみた！ー公開から 現在までの道のり
+
+  # ポスターを含めない（トーク・LT）（元のシート: no_poster）
+  no_poster:
+    start: q
+    questions:
+      q:
+        text: "明日の仕事ですぐ使えるヒントがほしい？"
+        yes: qY
+        no: qN
+      qY:
+        text: "いま気になっているのは、目の前のコードのこと？"
+        yes: qYY
+        no: qYN
+      qYY:
+        text: "パフォーマンスやセキュリティで困ったことがある？"
+        yes: qYYY
+        no: qYYN
+      qYYY:
+        text: "気になるのは、速さや重さより「セキュリティ」？"
+        yes: qYYYY
+        no: qYYYN
+      qYYYY:
+        text: "攻撃を防ぐより、漏れたときの被害を小さくしたい？"
+        yes: { result: 234ab3d1-c17f-40da-8da5-91b5ffd8e3dd }   # [通常トーク] 「破られない」守りから「破られても困らない」守りへ
+        no: { result: 6c4712a7-c209-46de-bdc6-1989fd29ebd7 }   # [通常トーク] SaaSを守り抜け!! ― 実際に受けた攻撃から学ぶPHP実装の防御術とAIペネトレーションテスト
+      qYYYN:
+        text: "CIのテストが遅くて困っている？"
+        yes: { result: d28a718d-f859-4fac-a94d-7d06a433fe4d }   # [通常トーク] 5万件のPHP結合テストを1分以内で実行するためにやったこと
+        no: qYYYNN
+      qYYYNN:
+        text: "DBのロックやデッドロックで困ったことがある？"
+        yes: { result: 07cb59a4-4fe8-4844-bb6b-74cb0274ac9d }   # [通常トーク] 二重登録を防ぐlockForUpdate()がデッドロックを招く理由 ― data_locksで見るInnoDBのロック
+        no: { result: 33dcb048-acde-4af4-890d-7b7894374039 }   # [通常トーク] 1本のリクエストから追う、PHP・DB・ブラウザのメモリ使用量
+      qYYN:
+        text: "テストやリファクタリングなど、既存のコードを良くする作業が多い？"
+        yes: qYYNY
+        no: qYYNN
+      qYYNY:
+        text: "テストのことで悩んでいる？"
+        yes: qYYNYY
+        no: qYYNYN
+      qYYNYY:
+        text: "テストケースの組み合わせが多すぎて困っている？"
+        yes: { result: 56f24786-a728-45ed-9e30-e506634af52f }   # [通常トーク] 組み合わせテストと向き合う──ペアワイズ法の考え方と実践
+        no: { result: 5a66c402-37c5-4b3a-8b5b-5937b9ce1e9d }   # [通常トーク] そのテスト、なぜ小さくできない？ 〜6万行のテストを消して見えたPHPコードの境界設計〜
+      qYYNYN:
+        text: "RectorやPHP 8.5の新機能に興味がある？"
+        yes: { result: edcdc9d5-d18a-456f-b791-83e1708642db }   # [通常トーク] ネストした関数呼び出しは安全に Pipe Operator へ変換できるのか？
+        no: { result: 81853d0d-24b0-4d89-9b92-5288262b9bb6 }   # [LT] 『解約予定』をそろえたら、PHPのコードまで直したくなった話
+      qYYNN:
+        text: "AIが書いたPHPコードを読むことが多い？"
+        yes: { result: f5ef4d38-e708-4e2b-8b93-39cfc416c281 }   # [通常トーク] AIと開発するために、PHPの何を理解すべきか
+        no: qYYNNN
+      qYYNNN:
+        text: "使っているフレームワークの選定理由を説明できる？"
+        yes: { result: 84217ca1-3de3-4ecf-ad30-684dc01fdcc7 }   # [通常トーク] 設計の良し悪しを結合バランスで考えてみる
+        no: { result: 71386876-bc1b-4aa1-a919-da6cb77ac731 }   # [通常トーク] 自分が選んでいないフレームワークの選定理由を、今からでも語れるようになろう
+      qYN:
+        text: "AIを開発にどう取り入れるか、考えている？"
+        yes: qYNY
+        no: qYNN
+      qYNY:
+        text: "古いPHPのシステムを抱えている？"
+        yes: qYNYY
+        no: qYNYN
+      qYNYY:
+        text: "バージョンアップの具体的な進め方を知りたい？"
+        yes: qYNYYY
+        no: { result: 4c4b96ed-018d-437b-b2c3-246cbd48abc9 }   # [通常トーク] PHilosoPhy of PHP Tech Debt in the AI Era
+      qYNYYY:
+        text: "Laravelを使っている？"
+        yes: { result: 53887cbb-da24-4454-b9b1-6c2e5830a838 }   # [通常トーク] Laravel 5.8 から最新版まで、稼働中のモノリスを止めずに運んだ 1年間 — AI と一緒にやったモダナイズの全記録
+        no: { result: e8b10edb-bc6f-4229-97e6-b99f051cb8fc }   # [通常トーク] サポート切れのPHP、少しずつ上げるか、そもそも作り直すか
+      qYNYN:
+        text: "AIが作ったものをレビューする立場？"
+        yes: qYNYNY
+        no: { result: d0c3a08f-05f2-4adf-aee6-3c722b59cfc9 }   # [通常トーク] AIで増えた設定やベストプラクティスを、テンプレートを通じて追従させ続ける技術
+      qYNYNY:
+        text: "考え方より、明日から使えるレビューのコツがほしい？"
+        yes: { result: 141f3e52-3df3-4f55-9507-8c396861bbf8 }   # [LT] AIの「もっともらしさ」に流されないために ～認知バイアスとレビューの工夫～
+        no: { result: 6703be7c-811b-4349-acd7-28d9ebf4d714 }   # [通常トーク] 責任を "取る" のではなく "持つ" 〜AI時代に人間に残る仕事 2026〜
+      qYNN:
+        text: "セキュリティや脆弱性対応が気になる？"
+        yes: qYNNY
+        no: qYNNN
+      qYNNY:
+        text: "脆弱性対応、何から始めればいいか分からない？"
+        yes: { result: 76ded64d-f9a1-4abf-acf6-632f1c0b086f }   # [通常トーク] 「使っているライブラリで脆弱性あるみたいなんだけどどうする」で困らないための脆弱性対応入門
+        no: qYNNYN
+      qYNNYN:
+        text: "サプライチェーン攻撃が気になる？"
+        yes: { result: 294cbeb8-fa98-4ef6-a2a3-193250b4e3a3 }   # [通常トーク] Composerにcooldownがやって来たぞ！(どうやって？)
+        no: { result: 89fcab24-55d0-42e2-b40f-a5ecef3e4c3c }   # [通常トーク] 安全なアプリケーションを保つために、私たちが日頃からできること
+      qYNNN:
+        text: "アプリの動かし方や監視に興味がある？"
+        yes: { result: 57fabb32-36ad-4440-8de8-3c9740a304f4 }   # [LT] そのPHP、クラウドにどう載せる？
+        no: { result: 25841706-94b8-4e3f-8744-d403f7ed4f62 }   # [通常トーク] PHP 8.6のライセンス変更から学ぶオープンソースライセンス
+      qN:
+        text: "PHPや技術の「中身」をのぞいてみたい？"
+        yes: qNY
+        no: qNN
+      qNY:
+        text: "php-srcやアルゴリズムなど、深い話もどんとこい？"
+        yes: qNYY
+        no: qNYN
+      qNYY:
+        text: "AIやLLMの仕組みに興味がある？"
+        yes: { result: 93ffdf56-e0e1-4a7a-a4de-303c4f3f6f7a }   # [通常トーク] 𠮷田さんの『𠮷』は、なぜ4トークンなのか — PHP で GPT のトークナイザを書いて、人名の値段を測る
+        no: qNYYN
+      qNYYN:
+        text: "PHPエンジン（php-src）の中を読んでみたい？"
+        yes: qNYYNY
+        no: { result: 12f1d742-2a83-4250-a2c8-7276d011baf9 }   # [通常トーク] 【解説】PHP-Parser 100% 45:00 Part1/1【WR】【初見さん歓迎】
+      qNYYNY:
+        text: "アルゴリズムの話が好き？"
+        yes: { result: 67facf03-ab64-4ff9-b2d0-e011f6d450a7 }   # [LT] PHPのsortは何ソート？
+        no: { result: ec530d14-e341-4c93-939d-4bfae3f96a57 }   # [通常トーク] PHPのシェアードナッシングはどう実現されているのか？php-srcから読み解くリクエストライフサイクル
+      qNYN:
+        text: "歴史の話が好き？"
+        yes: qNYNY
+        no: qNYNN
+      qNYNY:
+        text: "知りたいのはPHPの歴史？"
+        yes: { result: 8bec3394-4f88-48e5-9b07-48d8f346648c }   # [通常トーク] PHPはPerlから何を受け取ったのか
+        no: { result: 83cb1227-2612-451a-948a-d4c6191a2ba8 }   # [通常トーク] 脆弱性のないソフトウェアはなぜ作れないのか 〜不完全性定理という宿命について〜
+      qNYNN:
+        text: "フレームワークを使ってPHPを書いている？"
+        yes: { result: bc872840-211c-42f0-aaa1-4caf6b2e0e6f }   # [LT] フレームワークの外に出てみた
+        no: { result: e5e4bbdb-e6cf-4d17-8fe7-f85f96175e57 }   # [LT] AI は PHP の暗黙知を読み解けるのか
+      qNN:
+        text: "新しいコミュニティや仲間を探している？"
+        yes: qNNY
+        no: qNNN
+      qNNY:
+        text: "PHP2Shell騒動のとき、対応に追われた？"
+        yes: { result: 1dc1386f-ebea-4fbf-b9c9-0ad7098e7d5d }   # [LT] PHPコミュニティのおかげでPHP2Shellの脆弱性対応を乗り越えられました
+        no: { result: dfd51651-4d66-4e72-b376-bbf29388da92 }   # [LT] 関西のPHPコミュニティーの現在地
+      qNNN:
+        text: "登壇・執筆・ものづくりなど、アウトプットに挑戦したい？"
+        yes: { result: c8f21fdd-4950-4311-8222-5295a4c86730 }   # [通常トーク] "あなたが次の登壇者？一歩踏み出しきれない、プロポーザル提出までの心理的ハードルの外し方"
+        no: qNNNN
+      qNNNN:
+        text: "転職やキャリアに迷っている？"
+        yes: { result: ec6d573f-3b06-4e25-b2bf-42781f5b68d0 }   # [LT] さあ、ここから何者になりたいか？
+        no: qNNNNN
+      qNNNNN:
+        text: "PHPを学び始めてまだ日が浅い？"
+        yes: { result: aeb2e2b7-9b23-462e-9cc8-424db667e930 }   # [LT] 独学でPHP学んでそのままPHP使う会社に入ってみた
+        no: { result: e5c4b7fe-a2b1-4949-8ccf-b7d905eeba47 }   # [通常トーク] 言語なんて何でもいいAI時代だからこそ、好きなPHPで、生きていく！
+
+  # トークのみ（元のシート: talk_only.provisional）
+  talk_only:
+    start: q
+    questions:
+      q:
+        text: "セキュリティやテストなど、システムを「守る」話が気になる？"
+        yes: qY
+        no: qN
+      qY:
+        text: "セキュリティや脆弱性対応が気になる？"
+        yes: qYY
+        no: qYN
+      qYY:
+        text: "コードでの対策より、チームや運用での備えを知りたい？"
+        yes: qYYY
+        no: qYYN
+      qYYY:
+        text: "脆弱性対応、何から始めればいいか分からない？"
+        yes: { result: 76ded64d-f9a1-4abf-acf6-632f1c0b086f }   # [通常トーク] 「使っているライブラリで脆弱性あるみたいなんだけどどうする」で困らないための脆弱性対応入門
+        no: qYYYN
+      qYYYN:
+        text: "サポート切れPHPの対応より、日頃からできるセキュリティの取り組みが知りたい？"
+        yes: { result: 89fcab24-55d0-42e2-b40f-a5ecef3e4c3c }   # [通常トーク] 安全なアプリケーションを保つために、私たちが日頃からできること
+        no: { result: e8b10edb-bc6f-4229-97e6-b99f051cb8fc }   # [通常トーク] サポート切れのPHP、少しずつ上げるか、そもそも作り直すか
+      qYYN:
+        text: "実際のサービスで受けた攻撃や対策の話が聞きたい？"
+        yes: qYYNY
+        no: qYYNN
+      qYYNY:
+        text: "攻撃を防ぐより、漏れたときの被害を小さくしたい？"
+        yes: { result: 234ab3d1-c17f-40da-8da5-91b5ffd8e3dd }   # [通常トーク] 「破られない」守りから「破られても困らない」守りへ
+        no: { result: 6c4712a7-c209-46de-bdc6-1989fd29ebd7 }   # [通常トーク] SaaSを守り抜け!! ― 実際に受けた攻撃から学ぶPHP実装の防御術とAIペネトレーションテスト
+      qYYNN:
+        text: "実践的な対策より、そもそも脆弱性がなくならない理由が気になる？"
+        yes: { result: 83cb1227-2612-451a-948a-d4c6191a2ba8 }   # [通常トーク] 脆弱性のないソフトウェアはなぜ作れないのか 〜不完全性定理という宿命について〜
+        no: { result: 294cbeb8-fa98-4ef6-a2a3-193250b4e3a3 }   # [通常トーク] Composerにcooldownがやって来たぞ！(どうやって？)
+      qYN:
+        text: "テストのことで悩んでいる？"
+        yes: qYNY
+        no: qYNN
+      qYNY:
+        text: "CIのテストが遅くて困っている？"
+        yes: { result: d28a718d-f859-4fac-a94d-7d06a433fe4d }   # [通常トーク] 5万件のPHP結合テストを1分以内で実行するためにやったこと
+        no: qYNYN
+      qYNYN:
+        text: "組み合わせの多さより、テストが重くて小さくできないことに困っている？"
+        yes: { result: 5a66c402-37c5-4b3a-8b5b-5937b9ce1e9d }   # [通常トーク] そのテスト、なぜ小さくできない？ 〜6万行のテストを消して見えたPHPコードの境界設計〜
+        no: { result: 56f24786-a728-45ed-9e30-e506634af52f }   # [通常トーク] 組み合わせテストと向き合う──ペアワイズ法の考え方と実践
+      qYNN:
+        text: "DBのロックの話より、OSSライセンスの話が気になる？"
+        yes: { result: 25841706-94b8-4e3f-8744-d403f7ed4f62 }   # [通常トーク] PHP 8.6のライセンス変更から学ぶオープンソースライセンス
+        no: { result: 07cb59a4-4fe8-4844-bb6b-74cb0274ac9d }   # [通常トーク] 二重登録を防ぐlockForUpdate()がデッドロックを招く理由 ― data_locksで見るInnoDBのロック
+      qN:
+        text: "AIやLLMに関わる話が聞きたい？"
+        yes: qNY
+        no: qNN
+      qNY:
+        text: "古いコードや設定など、いまある資産の扱いに悩んでいる？"
+        yes: qNYY
+        no: qNYN
+      qNYY:
+        text: "Laravelのバージョンアップを控えている？"
+        yes: { result: 53887cbb-da24-4454-b9b1-6c2e5830a838 }   # [通常トーク] Laravel 5.8 から最新版まで、稼働中のモノリスを止めずに運んだ 1年間 — AI と一緒にやったモダナイズの全記録
+        no: qNYYN
+      qNYYN:
+        text: "設定ファイルの管理より、技術的負債を経営の視点で考えたい？"
+        yes: { result: 4c4b96ed-018d-437b-b2c3-246cbd48abc9 }   # [通常トーク] PHilosoPhy of PHP Tech Debt in the AI Era
+        no: { result: d0c3a08f-05f2-4adf-aee6-3c722b59cfc9 }   # [通常トーク] AIで増えた設定やベストプラクティスを、テンプレートを通じて追従させ続ける技術
+      qNYN:
+        text: "AIが書いたコードを読んだりレビューしたりすることが多い？"
+        yes: qNYNY
+        no: qNYNN
+      qNYNY:
+        text: "考え方より、PHPの具体的な知識がほしい？"
+        yes: { result: f5ef4d38-e708-4e2b-8b93-39cfc416c281 }   # [通常トーク] AIと開発するために、PHPの何を理解すべきか
+        no: { result: 6703be7c-811b-4349-acd7-28d9ebf4d714 }   # [通常トーク] 責任を "取る" のではなく "持つ" 〜AI時代に人間に残る仕事 2026〜
+      qNYNN:
+        text: "AI時代にPHPとどう向き合うかより、LLMの仕組みそのものが気になる？"
+        yes: { result: 93ffdf56-e0e1-4a7a-a4de-303c4f3f6f7a }   # [通常トーク] 𠮷田さんの『𠮷』は、なぜ4トークンなのか — PHP で GPT のトークナイザを書いて、人名の値段を測る
+        no: { result: e5c4b7fe-a2b1-4949-8ccf-b7d905eeba47 }   # [通常トーク] 言語なんて何でもいいAI時代だからこそ、好きなPHPで、生きていく！
+      qNN:
+        text: "PHPの内部や歴史など、技術の「中身」をのぞいてみたい？"
+        yes: qNNY
+        no: qNNN
+      qNNY:
+        text: "PHPが動いているときのメモリや状態の扱いが気になる？"
+        yes: qNNYY
+        no: qNNYN
+      qNNYY:
+        text: "php-srcの中の話より、DBやブラウザまで含めたメモリの使われ方を知りたい？"
+        yes: { result: 33dcb048-acde-4af4-890d-7b7894374039 }   # [通常トーク] 1本のリクエストから追う、PHP・DB・ブラウザのメモリ使用量
+        no: { result: ec530d14-e341-4c93-939d-4bfae3f96a57 }   # [通常トーク] PHPのシェアードナッシングはどう実現されているのか？php-srcから読み解くリクエストライフサイクル
+      qNNYN:
+        text: "構文解析やASTの仕組みより、PHPの歴史が気になる？"
+        yes: { result: 8bec3394-4f88-48e5-9b07-48d8f346648c }   # [通常トーク] PHPはPerlから何を受け取ったのか
+        no: { result: 12f1d742-2a83-4250-a2c8-7276d011baf9 }   # [通常トーク] 【解説】PHP-Parser 100% 45:00 Part1/1【WR】【初見さん歓迎】
+      qNNN:
+        text: "自分も登壇してみたい気持ちがある？"
+        yes: { result: c8f21fdd-4950-4311-8222-5295a4c86730 }   # [通常トーク] "あなたが次の登壇者？一歩踏み出しきれない、プロポーザル提出までの心理的ハードルの外し方"
+        no: qNNNN
+      qNNNN:
+        text: "設計の考え方より、PHPの新機能やコードの自動書き換えが気になる？"
+        yes: { result: edcdc9d5-d18a-456f-b791-83e1708642db }   # [通常トーク] ネストした関数呼び出しは安全に Pipe Operator へ変換できるのか？
+        no: qNNNNN
+      qNNNNN:
+        text: "フレームワーク選びより、クラスやモジュールの分け方が気になる？"
+        yes: { result: 84217ca1-3de3-4ecf-ad30-684dc01fdcc7 }   # [通常トーク] 設計の良し悪しを結合バランスで考えてみる
+        no: { result: 71386876-bc1b-4aa1-a919-da6cb77ac731 }   # [通常トーク] 自分が選んでいないフレームワークの選定理由を、今からでも語れるようになろう
