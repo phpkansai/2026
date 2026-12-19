@@ -70,6 +70,42 @@ const mascot = slot('footer-mascot');
           </div>
         </div>
       </div>
+
+      {
+        /* 使い方（スタート画面のときだけ表示） */
+        yn.usage && yn.usage.steps.length > 0 && (
+          <section class="usage" aria-labelledby="yn-usage-title" data-yn-usage>
+            <h2 class="usage__title" id="yn-usage-title">
+              {yn.usage.title}
+            </h2>
+            <ol class="usage__list">
+              {yn.usage.steps.map((step, i) => (
+                <li class="usage__item">
+                  <span class="usage__no" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <h3 class="usage__item-title">{step.title}</h3>
+                  {step.body.map((p) => (
+                    <p class="usage__body">{p}</p>
+                  ))}
+                  {step.hashtag && (
+                    <p class="usage__hashtag">
+                      ハッシュタグ：
+                      <a
+                        href={`https://x.com/search?q=${encodeURIComponent(`#${step.hashtag}`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        #{step.hashtag}
+                      </a>
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      }
     </div>
   </section>
   <script type="application/json" id="yn-trees" set:html={JSON.stringify(trees)} />
@@ -90,6 +126,7 @@ const mascot = slot('footer-mascot');
   const textEl = root?.querySelector<HTMLElement>('[data-yn-text]');
   const questionEl = root?.querySelector<HTMLElement>('.yn__question');
   const answerButtons = root?.querySelectorAll<HTMLButtonElement>('[data-yn-answer]') ?? [];
+  const usageEl = document.querySelector<HTMLElement>('[data-yn-usage]');
 
   const push = (data: Record<string, unknown>) => {
     const w = window as unknown as { dataLayer?: unknown[] };
@@ -118,6 +155,7 @@ const mascot = slot('footer-mascot');
     const prev = current;
     current = state;
     if (!startEl || !quizEl) return;
+    if (usageEl) usageEl.hidden = !!state;
     if (!state) {
       startEl.hidden = false;
       quizEl.hidden = true;
@@ -208,6 +246,11 @@ const mascot = slot('footer-mascot');
     text-align: center;
   }
 
+  /* スタート画面はカード（コンテナ）だけ中央に置き、文章とチェックボックスは左揃え。見出しと開始ボタンは中央 */
+  .yn__start {
+    text-align: left;
+  }
+
   .yn__lead {
     margin-top: 24px;
     font-size: 15px;
@@ -215,11 +258,14 @@ const mascot = slot('footer-mascot');
   }
 
   .yn__form {
-    margin-top: 28px;
+    margin-top: 24px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 24px;
+    gap: 28px;
+  }
+
+  .yn__form .btn {
+    align-self: center;
   }
 
   .yn__options {
@@ -227,28 +273,18 @@ const mascot = slot('footer-mascot');
     padding: 0;
     border: 0;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
 
   .yn__option {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 18px;
-    border: 2px solid var(--c-line);
-    border-radius: 999px;
     cursor: pointer;
     font-weight: 700;
     font-size: 15px;
-    background: var(--c-white);
-    transition: border-color 0.15s ease, background-color 0.15s ease;
-  }
-
-  .yn__option:has(input:checked) {
-    border-color: var(--c-purple);
-    background: var(--c-bg-lavender);
   }
 
   .yn__option input {
@@ -256,6 +292,91 @@ const mascot = slot('footer-mascot');
     height: 20px;
     margin: 0;
     accent-color: var(--c-purple);
+  }
+
+  /* 使い方（2024年版の3ステップ） */
+  .usage {
+    margin-top: 48px;
+  }
+
+  .usage[hidden] {
+    display: none;
+  }
+
+  .usage__title {
+    margin: 0;
+    text-align: center;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 0.06em;
+    color: var(--c-purple);
+  }
+
+  .usage__list {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .usage__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 18px 22px;
+    border-radius: var(--radius);
+    background: var(--c-white);
+    box-shadow: var(--shadow);
+  }
+
+  .usage__no {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--c-white);
+    background: var(--c-pink);
+  }
+
+  .usage__item-title {
+    margin: 12px 0 0;
+    text-align: center;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--c-purple);
+  }
+
+  .usage__body,
+  .usage__hashtag {
+    align-self: stretch;
+    text-align: left;
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .usage__hashtag {
+    margin-top: 6px;
+    font-weight: 700;
+  }
+
+  .usage__hashtag a {
+    color: var(--c-purple);
+  }
+
+  @media (max-width: 700px) {
+    .usage__list {
+      grid-template-columns: 1fr;
+    }
   }
 
   .yn__empty {
@@ -269,7 +390,6 @@ const mascot = slot('footer-mascot');
     font-size: 12px;
     line-height: 1.7;
     color: var(--c-text-muted);
-    text-align: left;
   }
 
   .yn__step {

@@ -8,9 +8,7 @@
  *   - GTM（dataLayer）に yn_share（method, talk_uuid）/ yn_restart を送る
  */
 import Base from '../../../layouts/Base.astro';
-import ArrowOutwardIcon from '../../../components/icons/ArrowOutwardIcon.astro';
 import { site } from '../../../lib/data';
-import { linkAttrs } from '../../../lib/links';
 import { slot } from '../../../lib/slots';
 import { categoryLabel, loadYnTalks, yn, type YnTalk } from '../../../lib/yn';
 
@@ -38,13 +36,12 @@ const meta =
   talk.category === 'poster'
     ? [site.poster_session.time_label, site.poster_session.venue]
     : [talk.timeLabel, talk.track].filter(Boolean);
-const siteButton = talk.category === 'poster' ? r.poster_button : r.timetable_button;
 const initial = talk.speaker.name.trim().charAt(0);
 const description = `${yn.title}であなたにおすすめのトークは「${talk.title}」でした。${yn.description}`;
 ---
 
 <Base title={yn.title} subpage description={description} ogImage={`/images/yn-questions/${talk.uuid}.png`}>
-  <section class="section section--pink">
+  <section class="section section--pink res-section">
     <div class="container--narrow">
       <div class="res" data-yn-result data-uuid={talk.uuid}>
         <p class="res__heading">
@@ -79,28 +76,48 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
               }
             </div>
           </div>
-          {talk.abstract && <p class="res__abstract">{talk.abstract}</p>}
           <div class="res__links">
-            <a class="btn btn--outline btn--sm" href={talk.siteUrl}>{siteButton}</a>
-            {
-              talk.url && (
-                <a class="btn btn--outline btn--sm" href={talk.url} {...linkAttrs(talk.url)}>
-                  {r.detail_button}
-                  <ArrowOutwardIcon />
-                </a>
-              )
-            }
+            {/* サイト内の詳細（トーク・LT はタイムテーブルの詳細モーダル、ポスターはポスター紹介ページの詳細モーダル） */}
+            <a class="btn btn--outline btn--sm" href={talk.siteUrl}>{r.detail_button}</a>
+            {mascot && <img class="res__mascot" src={mascot} alt="" width="341" height="175" />}
           </div>
-          {mascot && <img class="res__mascot" src={mascot} alt="" width="341" height="175" />}
         </article>
 
         <div class="res__share" data-own hidden>
-          <p class="res__share-label">{r.share_label}</p>
-          <div class="res__share-buttons">
-            <a class="res__sns res__sns--x" href={share.x} target="_blank" rel="noopener noreferrer" data-share="x">X</a>
-            <a class="res__sns res__sns--facebook" href={share.facebook} target="_blank" rel="noopener noreferrer" data-share="facebook">Facebook</a>
-            <a class="res__sns res__sns--line" href={share.line} target="_blank" rel="noopener noreferrer" data-share="line">LINE</a>
-            <button class="res__sns res__sns--copy" type="button" data-share="copy" data-copy={copyText}>{r.copy_button}</button>
+          {/* 2024年版と同じく、メインのボタンで X に投稿し、▼ のメニューから他の方法を選ぶ */}
+          <div class="share" data-share-root>
+            <a class="share__main" href={share.x} target="_blank" rel="noopener noreferrer" data-share="x">
+              <span class="share__x" aria-hidden="true">𝕏</span>
+              {r.share_button}
+            </a>
+            <button
+              class="share__toggle"
+              type="button"
+              aria-label={r.share_more_label}
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="share-menu"
+              data-share-toggle
+            >
+              <span aria-hidden="true">▼</span>
+            </button>
+            <ul class="share__menu" id="share-menu" hidden data-share-menu>
+              <li>
+                <a href={share.facebook} target="_blank" rel="noopener noreferrer" data-share="facebook">
+                  <span class="share__icon share__icon--facebook" aria-hidden="true">f</span>Facebook
+                </a>
+              </li>
+              <li>
+                <a href={share.line} target="_blank" rel="noopener noreferrer" data-share="line">
+                  <span class="share__icon share__icon--line" aria-hidden="true">L</span>LINE
+                </a>
+              </li>
+              <li>
+                <button type="button" data-share="copy" data-copy={copyText} data-copied-label={r.copied}>
+                  <span class="share__icon share__icon--copy" aria-hidden="true">⧉</span>{r.copy_button}
+                </button>
+              </li>
+            </ul>
           </div>
           <p class="res__copied" role="status" aria-live="polite" data-copied></p>
         </div>
@@ -118,7 +135,7 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
   </section>
 </Base>
 
-<script define:vars={{ copiedLabel: yn.result.copied }}>
+<script>
   (function () {
     var root = document.querySelector('[data-yn-result]');
     if (!root) return;
@@ -148,28 +165,59 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
         push({ event: 'yn_restart', from: own ? 'result' : 'shared_result', talk_uuid: uuid });
       });
 
+    // ▼ のメニュー（外側のクリック・Esc・項目の選択で閉じる）
+    var toggle = root.querySelector('[data-share-toggle]');
+    var menu = root.querySelector('[data-share-menu]');
+    var setMenu = function (open) {
+      if (!toggle || !menu) return;
+      menu.hidden = !open;
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    toggle &&
+      toggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setMenu(menu.hidden);
+      });
+    document.addEventListener('click', function (e) {
+      if (menu && !menu.hidden && !menu.contains(e.target)) setMenu(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && menu && !menu.hidden) {
+        setMenu(false);
+        toggle.focus();
+      }
+    });
+
     var copied = root.querySelector('[data-copied]');
+    var timer;
     root.querySelectorAll('[data-share]').forEach(function (el) {
       el.addEventListener('click', function () {
         var method = el.getAttribute('data-share');
         push({ event: 'yn_share', method: method, talk_uuid: uuid });
-        if (method === 'copy' && navigator.clipboard) {
-          navigator.clipboard.writeText(el.getAttribute('data-copy') || '').then(function () {
-            if (!copied) return;
-            copied.textContent = copiedLabel;
-            setTimeout(function () {
-              copied.textContent = '';
-            }, 2000);
-          });
-        }
+        setMenu(false);
+        var text = el.getAttribute('data-copy');
+        if (text === null || !navigator.clipboard) return;
+        navigator.clipboard.writeText(text).then(function () {
+          if (!copied) return;
+          copied.textContent = el.getAttribute('data-copied-label') || '';
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            copied.textContent = '';
+          }, 3000);
+        });
       });
     });
   })();
 </script>
 
 <style>
+  /* シェアボタンまでをファーストビューに収めるため、このページは上の余白とカードの余白を詰める */
+  .res-section {
+    padding-top: clamp(24px, 4vw, 48px);
+  }
+
   .res__heading {
-    margin: 0 0 20px;
+    margin: 0 0 12px;
     text-align: center;
     font-family: var(--font-head);
     font-weight: 800;
@@ -179,8 +227,7 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
   }
 
   .res__card {
-    position: relative;
-    padding-bottom: clamp(72px, 9vw, 88px);
+    padding: clamp(20px, 4vw, 40px) clamp(20px, 4vw, 48px);
   }
 
   .res__badges {
@@ -213,7 +260,7 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
     margin: 14px 0 0;
     font-family: var(--font-head);
     font-weight: 800;
-    font-size: clamp(20px, 3.2vw, 28px);
+    font-size: clamp(19px, 3vw, 26px);
     line-height: 1.5;
   }
 
@@ -252,91 +299,138 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
     color: var(--c-purple);
   }
 
-  .res__abstract {
-    margin: 18px 0 0;
-    font-size: 14px;
-    line-height: 1.9;
-    white-space: pre-line;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 6;
-    line-clamp: 6;
-    overflow: hidden;
-  }
-
   .res__links {
-    margin-top: 22px;
+    margin-top: 18px;
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
   }
 
-  .res__links :global(svg) {
-    width: 14px;
-    height: 14px;
-  }
-
-  /* マスコットは控えめに、カードの右下に小さく */
+  /* マスコットは控えめに、詳細ボタンと同じ行の右端に小さく */
   .res__mascot {
-    position: absolute;
-    right: 16px;
-    bottom: 12px;
-    width: 84px;
+    margin-left: auto;
+    width: 72px;
     height: auto;
     opacity: 0.9;
     pointer-events: none;
   }
 
   .res__share {
-    margin-top: 32px;
+    margin-top: 20px;
     text-align: center;
   }
 
-  .res__share-label {
-    margin: 0 0 12px;
-    font-weight: 700;
-    color: var(--c-purple);
+  /* X で投稿するメインのボタンと、▼ で開くメニュー（2024年版と同じ形） */
+  .share {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
   }
 
-  .res__share-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-  }
-
-  .res__sns {
+  .share__main,
+  .share__toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
-    padding: 8px 20px;
+    min-height: 52px;
     border: 0;
-    border-radius: 999px;
-    font: inherit;
-    font-weight: 700;
-    font-size: 14px;
+    font-family: var(--font-head);
+    font-weight: 800;
     color: var(--c-white);
+    background: #000000;
     text-decoration: none;
     cursor: pointer;
   }
 
-  .res__sns--x {
-    background: #000000;
+  .share__main {
+    gap: 10px;
+    padding: 8px 22px 8px 26px;
+    border-radius: 999px 0 0 999px;
+    font-size: 16px;
+    letter-spacing: 0.04em;
   }
 
-  .res__sns--facebook {
+  .share__x {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .share__toggle {
+    width: 48px;
+    border-left: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 0 999px 999px 0;
+    font-size: 12px;
+  }
+
+  .share__main:hover,
+  .share__toggle:hover,
+  .share__toggle[aria-expanded='true'] {
+    background: #333333;
+  }
+
+  .share__menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 10;
+    min-width: 240px;
+    margin: 0;
+    padding: 6px 0;
+    list-style: none;
+    text-align: left;
+    background: var(--c-white);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+  }
+
+  .share__menu a,
+  .share__menu button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 18px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--c-text);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .share__menu a:hover,
+  .share__menu button:hover {
+    background: var(--c-bg-lavender);
+  }
+
+  .share__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--c-white);
+  }
+
+  .share__icon--facebook {
     background: #1877f2;
   }
 
-  .res__sns--line {
+  .share__icon--line {
     background: #06c755;
+    font-size: 13px;
   }
 
-  .res__sns--copy {
+  .share__icon--copy {
     color: var(--c-purple);
-    background: var(--c-white);
-    border: 2px solid var(--c-purple);
+    background: var(--c-bg-lavender);
   }
 
   .res__copied {

@@ -59,14 +59,19 @@ export interface YnConfig {
   lead: string[];
   options: { lt: string; poster: string };
   start_button: string;
+  /** スタート画面の下の「使い方」 */
+  usage?: {
+    title: string;
+    steps: { title: string; body: string[]; hashtag?: string }[];
+  };
   disclaimer: string;
   result: {
     heading: string;
     heading_shared: string;
+    /** サイト内の詳細（タイムテーブル / ポスター紹介ページの詳細モーダル）へのボタン */
     detail_button: string;
-    timetable_button: string;
-    poster_button: string;
-    share_label: string;
+    share_button: string;
+    share_more_label: string;
     share_text: string;
     copy_button: string;
     copied: string;

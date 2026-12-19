@@ -48,6 +48,22 @@ options:
 
 start_button: "診断をはじめる"
 
+# スタート画面の下に出す「使い方」（2024年版と同じ3ステップ）。body は1要素1段落
+#   hashtag を書くと、本文の下に X でそのハッシュタグを検索するリンクが出ます（# 無しで書く）
+usage:
+  title: "使い方"
+  steps:
+    - title: "トーク診断を受ける"
+      body:
+        - "まずは自分が診断を受けて、当日聴くべきトークを見つけましょう！"
+    - title: "結果をXにポスト"
+      body:
+        - "みんなで結果を見て盛り上がりましょう！"
+      hashtag: "トーク診断"
+    - title: "周りに診断を勧める"
+      body:
+        - "カンファレンスに慣れていない人が迷わないよう、診断を紹介しましょう！"
+
 # スタート画面・結果ページの下に出す注意書き
 disclaimer: "本診断はPHPカンファレンス関西2026実行委員会がプロポーザルの内容をもとに作成したものです。実際の発表内容と異なる場合があります。"
 
@@ -55,11 +71,12 @@ result:
   heading: "あなたにおすすめなのは…"
   # シェアされたリンクから来た人（診断していない人）に見せる見出し
   heading_shared: "おすすめトーク診断の結果"
-  detail_button: "forteeで詳細を見る"
-  timetable_button: "タイムテーブルで見る"
-  poster_button: "ポスター紹介ページで見る"
-  share_label: "結果をシェアする"
-  # シェア時の本文。{title} はトークのタイトル（長いときは省略）に置き換わります
+  # トーク・LT はタイムテーブル、ポスターはポスター紹介ページの詳細を開くボタン
+  detail_button: "詳細を見る"
+  # シェアボタン。メインのボタンで X に投稿し、横の ▼ で開くメニューから他の方法を選ぶ（2024年版と同じ形）
+  share_button: "Xで結果をシェアする"
+  share_more_label: "ほかの方法でシェア"
+  # X・Facebook・LINE・コピーの本文。{title} はトークのタイトル（長いときは省略）に置き換わります
   share_text: "わたしにおすすめのトークは「{title}」でした！ #phpkansai #トーク診断"
   copy_button: "シェア文をコピー"
   copied: "コピーしました"
@@ -279,9 +296,9 @@ trees:
         yes: { result: ec6d573f-3b06-4e25-b2bf-42781f5b68d0 }   # [LT] さあ、ここから何者になりたいか？
         no: qNNNNN
       qNNNNN:
-        text: "PHPを学び始めてまだ日が浅い？"
-        yes: { result: aeb2e2b7-9b23-462e-9cc8-424db667e930 }   # [LT] 独学でPHP学んでそのままPHP使う会社に入ってみた
-        no: { result: e5c4b7fe-a2b1-4949-8ccf-b7d905eeba47 }   # [通常トーク] 言語なんて何でもいいAI時代だからこそ、好きなPHPで、生きていく！
+        text: "I ♥ PHP!!"
+        yes: { result: e5c4b7fe-a2b1-4949-8ccf-b7d905eeba47 }   # [通常トーク] 言語なんて何でもいいAI時代だからこそ、好きなPHPで、生きていく！
+        no: { result: aeb2e2b7-9b23-462e-9cc8-424db667e930 }   # [LT] 独学でPHP学んでそのままPHP使う会社に入ってみた
 
   # LTを含めない（トーク・ポスター）（元のシート: no_lt）
   no_lt:
@@ -593,9 +610,9 @@ trees:
         yes: { result: ec6d573f-3b06-4e25-b2bf-42781f5b68d0 }   # [LT] さあ、ここから何者になりたいか？
         no: qNNNNN
       qNNNNN:
-        text: "PHPを学び始めてまだ日が浅い？"
-        yes: { result: aeb2e2b7-9b23-462e-9cc8-424db667e930 }   # [LT] 独学でPHP学んでそのままPHP使う会社に入ってみた
-        no: { result: e5c4b7fe-a2b1-4949-8ccf-b7d905eeba47 }   # [通常トーク] 言語なんて何でもいいAI時代だからこそ、好きなPHPで、生きていく！
+        text: "I ♥ PHP!!"
+        yes: { result: e5c4b7fe-a2b1-4949-8ccf-b7d905eeba47 }   # [通常トーク] 言語なんて何でもいいAI時代だからこそ、好きなPHPで、生きていく！
+        no: { result: aeb2e2b7-9b23-462e-9cc8-424db667e930 }   # [LT] 独学でPHP学んでそのままPHP使う会社に入ってみた
 
   # トークのみ（元のシート: talk_only.provisional）
   talk_only:
