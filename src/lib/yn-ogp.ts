@@ -20,6 +20,8 @@ const PURPLE_DEEP = '#6a4fb3';
 const PINK = '#ff4d8b';
 const YELLOW = '#ffd23f';
 const BG = '#fdeffc';
+/** 下の余白。X でシェアすると画像の左下にサイトのタイトルが重なるので、カードの中身と重ならないよう広めに取る */
+const PAD_BOTTOM = 64;
 /** 種別の札の色（結果ページの .res__badge と同じ）。[背景, 文字] */
 const BADGE = { talk: [PINK, '#ffffff'], lt: [PURPLE, '#ffffff'], poster: [YELLOW, INK] } as const;
 const MUTED = '#6b6478';
@@ -94,7 +96,7 @@ export async function renderYnOgp(talk: YnTalk): Promise<Buffer> {
       flexDirection: 'column',
       background: BG,
       boxSizing: 'border-box',
-      padding: '26px 44px 40px',
+      padding: `26px 44px ${PAD_BOTTOM}px`,
       fontFamily: 'MPLUSRounded',
       fontWeight: 900,
       color: INK,
@@ -161,7 +163,7 @@ export async function renderYnOgp(talk: YnTalk): Promise<Buffer> {
           flexDirection: 'column',
           // 幅・高さを明示する（satori は親の padding を引かないことがある）。影の 10px 分を残す
           width: W - 88 - 10,
-          height: H - 26 - 40 - 128 - 14,
+          height: H - 26 - PAD_BOTTOM - 128 - 14,
           boxSizing: 'border-box',
           marginTop: 14,
           background: '#ffffff',

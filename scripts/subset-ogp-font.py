@@ -12,10 +12,14 @@
   curl -L -o MPLUSRounded1c-Black.ttf https://github.com/google/fonts/raw/main/ofl/mplusrounded1c/MPLUSRounded1c-Black.ttf
   python3 scripts/subset-ogp-font.py MPLUSRounded1c-Black.ttf src/assets/fonts/MPLUSRounded1c-Black.subset.ttf
 
-収録文字: ASCII・Latin-1・記号類・かな・全角英数・JIS X 0213（第1〜第4水準漢字）
+収録文字: ASCII・Latin-1・記号類・かな・全角英数・JIS X 0213（第1〜第4水準漢字）・EXTRA_CHARS
 """
 import subprocess
 import sys
+
+# JIS X 0213 に無いが、トークのタイトルやスピーカー名に使われている文字。必要になったらここに足す
+#   𠮷（つちよし）: 「𠮷田さんの『𠮷』は、なぜ4トークンなのか」
+EXTRA_CHARS = "\U00020BB7"
 
 
 def jis_chars() -> set[str]:
@@ -42,6 +46,7 @@ def main() -> None:
     ]
     for a, b in ranges:
         chars.update(chr(c) for c in range(a, b + 1))
+    chars.update(EXTRA_CHARS)
     text = "".join(sorted(chars))
     subprocess.run(
         ["pyftsubset", src, f"--text={text}", f"--output-file={dst}", "--layout-features=*", "--no-hinting",
