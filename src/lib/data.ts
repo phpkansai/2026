@@ -129,6 +129,8 @@ export interface SiteConfig {
     button: string;
     sale_notice?: string;
     sticker_deadline_label: string;
+    /** 延長前の期限。あれば取り消し線付きで併記する */
+    sticker_deadline_old_label?: string;
     regular: { title: string; price: string };
     invite: {
       title: string;
@@ -144,6 +146,8 @@ export interface SiteConfig {
       page: string;
       link_label: string;
       deadline_label: string;
+      /** 延長前の期限。あれば取り消し線付きで併記する */
+      deadline_old_label?: string;
       /** 空のあいだはフォームボタンを「準備中」にする */
       form_url: string;
       form_button: string;
