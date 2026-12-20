@@ -8,6 +8,8 @@
  *   - GTM（dataLayer）に yn_share（method, talk_uuid）/ yn_restart を送る
  */
 import Base from '../../../layouts/Base.astro';
+import YnDecor from '../../../components/yn/YnDecor.astro';
+import '../../../styles/yn.css';
 import { site } from '../../../lib/data';
 import { slot } from '../../../lib/slots';
 import { categoryLabel, loadYnTalks, yn, type YnTalk } from '../../../lib/yn';
@@ -41,15 +43,20 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
 ---
 
 <Base title={yn.title} subpage description={description} ogImage={`/images/yn-questions/${talk.uuid}.png`}>
-  <section class="section section--pink res-section">
+  <section class="section section--pink yn-scope res-section">
+    <YnDecor />
     <div class="container--narrow">
       <div class="res" data-yn-result data-uuid={talk.uuid}>
-        <p class="res__heading">
+        <p class="yn-heading res__heading">
           <span data-own hidden>{r.heading}</span>
           <span data-shared>{r.heading_shared}</span>
         </p>
 
-        <article class="card res__card">
+        <article class="yn-card yn-pop-in res__card">
+          {/* 角の飾り（ロゴのキラキラ） */}
+          <svg class="res__spark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z" fill="#ffd23f" stroke="#2b2538" stroke-width="1.6" stroke-linejoin="round"></path>
+          </svg>
           <p class="res__badges">
             <span class={`res__badge res__badge--${talk.category}`}>{categoryLabel[talk.category]}</span>
             {meta.map((m) => <span class="res__meta">{m}</span>)}
@@ -78,7 +85,7 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
           </div>
           <div class="res__links">
             {/* サイト内の詳細（トーク・LT はタイムテーブルの詳細モーダル、ポスターはポスター紹介ページの詳細モーダル） */}
-            <a class="btn btn--outline btn--sm" href={talk.siteUrl}>{r.detail_button}</a>
+            <a class="yn-btn yn-btn--sub yn-btn--sm" href={talk.siteUrl}>{r.detail_button}</a>
             {mascot && <img class="res__mascot" src={mascot} alt="" width="341" height="175" />}
           </div>
         </article>
@@ -123,7 +130,7 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
         </div>
 
         <p class="res__actions">
-          <a class="btn btn--lg" href="/yn/" data-retry>
+          <a class="yn-btn" href="/yn/" data-retry>
             <span data-own hidden>{r.retry_button}</span>
             <span data-shared>{r.try_button}</span>
           </a>
@@ -217,17 +224,23 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
   }
 
   .res__heading {
-    margin: 0 0 12px;
+    margin: 0 0 16px;
     text-align: center;
-    font-family: var(--font-head);
-    font-weight: 800;
-    font-size: clamp(20px, 3vw, 26px);
-    letter-spacing: 0.06em;
-    color: var(--c-purple);
+    font-size: clamp(22px, 3.4vw, 30px);
+    transform: rotate(-2deg);
   }
 
   .res__card {
-    padding: clamp(20px, 4vw, 40px) clamp(20px, 4vw, 48px);
+    padding: clamp(20px, 4vw, 36px) clamp(20px, 4vw, 44px);
+  }
+
+  .res__spark {
+    position: absolute;
+    top: -20px;
+    right: -14px;
+    width: 40px;
+    height: 40px;
+    transform: rotate(12deg);
   }
 
   .res__badges {
@@ -237,15 +250,21 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
     align-items: center;
     gap: 8px 12px;
     font-size: 13px;
+    font-weight: 700;
     color: var(--c-text-muted);
   }
 
+  /* 種別の札：トークはピンク、LT は紫、ポスターは黄色（OGP 画像と同じ） */
   .res__badge {
     padding: 2px 14px;
+    border: 3px solid var(--yn-ink);
     border-radius: 999px;
-    font-weight: 700;
+    box-shadow: 2px 2px 0 var(--yn-ink);
+    font-family: var(--font-head);
+    font-weight: 900;
     color: var(--c-white);
     background: var(--c-pink);
+    transform: rotate(-3deg);
   }
 
   .res__badge--lt {
@@ -253,15 +272,17 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
   }
 
   .res__badge--poster {
-    background: #2bb3a3;
+    color: var(--yn-ink);
+    background: var(--yn-yellow);
   }
 
   .res__title {
     margin: 14px 0 0;
     font-family: var(--font-head);
-    font-weight: 800;
+    font-weight: 900;
     font-size: clamp(19px, 3vw, 26px);
     line-height: 1.5;
+    color: var(--yn-ink);
   }
 
   .res__speaker {
@@ -275,6 +296,7 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
   .res__initial {
     width: 56px;
     height: 56px;
+    border: 3px solid var(--yn-ink);
     border-radius: 50%;
     flex: none;
     object-fit: cover;
@@ -291,12 +313,13 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
 
   .res__speaker-name {
     margin: 0;
-    font-weight: 700;
+    font-family: var(--font-head);
+    font-weight: 800;
   }
 
   .res__speaker a {
     font-size: 14px;
-    color: var(--c-purple);
+    color: var(--yn-purple-deep);
   }
 
   .res__links {
@@ -311,22 +334,35 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
     margin-left: auto;
     width: 72px;
     height: auto;
-    opacity: 0.9;
     pointer-events: none;
   }
 
   .res__share {
-    margin-top: 20px;
+    margin-top: 24px;
     text-align: center;
   }
 
-  /* X で投稿するメインのボタンと、▼ で開くメニュー（2024年版と同じ形） */
+  /* X で投稿するメインのボタンと、▼ で開くメニュー（2024年版と同じ形）。縁取りとピンクの影で元気に */
   .share {
     position: relative;
     display: inline-flex;
     max-width: 100%;
+    border: 4px solid var(--yn-ink);
     border-radius: 999px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    box-shadow: 5px 5px 0 var(--c-pink);
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
+  }
+
+  .share:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 7px 7px 0 var(--c-pink);
+  }
+
+  .share:active {
+    transform: translate(4px, 4px);
+    box-shadow: 1px 1px 0 var(--c-pink);
   }
 
   .share__main,
@@ -334,10 +370,10 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 52px;
+    min-height: 54px;
     border: 0;
     font-family: var(--font-head);
-    font-weight: 800;
+    font-weight: 900;
     color: var(--c-white);
     background: #000000;
     text-decoration: none;
@@ -348,7 +384,7 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
     gap: 10px;
     padding: 8px 22px 8px 26px;
     border-radius: 999px 0 0 999px;
-    font-size: 16px;
+    font-size: 17px;
     letter-spacing: 0.04em;
   }
 
@@ -358,8 +394,8 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
   }
 
   .share__toggle {
-    width: 48px;
-    border-left: 1px solid rgba(255, 255, 255, 0.35);
+    width: 50px;
+    border-left: 2px solid rgba(255, 255, 255, 0.4);
     border-radius: 0 999px 999px 0;
     font-size: 12px;
   }
@@ -367,13 +403,14 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
   .share__main:hover,
   .share__toggle:hover,
   .share__toggle[aria-expanded='true'] {
-    background: #333333;
+    color: var(--c-white);
+    background: #2b2538;
   }
 
   .share__menu {
     position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
+    top: calc(100% + 12px);
+    right: -4px;
     z-index: 10;
     min-width: 240px;
     margin: 0;
@@ -381,8 +418,9 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
     list-style: none;
     text-align: left;
     background: var(--c-white);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow);
+    border: 3px solid var(--yn-ink);
+    border-radius: 16px;
+    box-shadow: 5px 5px 0 var(--yn-ink);
   }
 
   .share__menu a,
@@ -394,10 +432,10 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
     padding: 10px 18px;
     border: 0;
     background: none;
-    font: inherit;
+    font-family: var(--font-head);
     font-size: 15px;
-    font-weight: 700;
-    color: var(--c-text);
+    font-weight: 800;
+    color: var(--yn-ink);
     text-decoration: none;
     cursor: pointer;
   }
@@ -413,9 +451,10 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
     flex: none;
     width: 30px;
     height: 30px;
+    border: 2px solid var(--yn-ink);
     border-radius: 50%;
-    font-size: 15px;
-    font-weight: 800;
+    font-size: 14px;
+    font-weight: 900;
     color: var(--c-white);
   }
 
@@ -429,19 +468,20 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
   }
 
   .share__icon--copy {
-    color: var(--c-purple);
-    background: var(--c-bg-lavender);
+    color: var(--yn-ink);
+    background: var(--yn-yellow);
   }
 
   .res__copied {
     min-height: 1.8em;
     margin: 8px 0 0;
     font-size: 13px;
-    color: var(--c-purple);
+    font-weight: 700;
+    color: var(--yn-purple-deep);
   }
 
   .res__actions {
-    margin: 28px 0 0;
+    margin: 24px 0 0;
     text-align: center;
   }
 
@@ -450,5 +490,11 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
     font-size: 12px;
     line-height: 1.7;
     color: var(--c-text-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .share {
+      transition: none;
+    }
   }
 </style>

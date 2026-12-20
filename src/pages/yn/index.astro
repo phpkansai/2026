@@ -9,6 +9,9 @@
  * 文言・分岐は src/data/yn-questions.yaml。木はビルド時に検査する（lib/yn.ts の validateTrees）。
  */
 import Base from '../../layouts/Base.astro';
+import YnDecor from '../../components/yn/YnDecor.astro';
+import YnLogo from '../../components/yn/YnLogo.astro';
+import '../../styles/yn.css';
 import { slot } from '../../lib/slots';
 import { yn, validateTrees, clientTrees, configuredTrees } from '../../lib/yn';
 
@@ -19,12 +22,16 @@ const mascot = slot('footer-mascot');
 ---
 
 <Base title={yn.title} subpage description={yn.description}>
-  <section class="section section--pink">
+  <section class="section section--pink yn-scope yn-section">
+    <YnDecor />
+    {/* ロゴ（スタート画面のときだけ表示。見出し h1 を兼ねる） */}
+    <div class="yn-hero" data-yn-hero>
+      <YnLogo />
+    </div>
     <div class="container--narrow">
-      <div class="card yn" data-yn>
+      <div class="yn-card yn" data-yn>
         {/* スタート画面 */}
         <div class="yn__start" data-yn-start>
-          <h1 class="section-title section-title--purple">{yn.title}</h1>
           <div class="yn__lead">
             {yn.lead.map((p) => <p>{p}</p>)}
           </div>
@@ -42,8 +49,11 @@ const mascot = slot('footer-mascot');
                     <span>{yn.options.poster}</span>
                   </label>
                 </fieldset>
-                <button class="btn btn--lg" type="submit">
+                <button class="yn-btn yn__start-btn" type="submit">
                   {yn.start_button}
+                  <span class="yn__start-arrow" aria-hidden="true">
+                    →
+                  </span>
                 </button>
               </form>
             ) : (
@@ -55,14 +65,21 @@ const mascot = slot('footer-mascot');
 
         {/* 質問画面 */}
         <div class="yn__quiz" data-yn-quiz hidden>
-          <p class="yn__step" data-yn-step aria-live="polite"></p>
+          <div class="yn__quiz-head">
+            <p class="yn-tag yn__step" data-yn-step aria-live="polite"></p>
+            <p class="yn__quiz-title">{yn.title}</p>
+          </div>
           <div class="yn__question">
             <p class="yn__question-text" data-yn-text></p>
             {mascot && <img class="yn__mascot" src={mascot} alt="" width="341" height="175" />}
           </div>
           <div class="yn__answers">
-            <button class="yn__answer yn__answer--yes" type="button" data-yn-answer="yes">Yes</button>
-            <button class="yn__answer yn__answer--no" type="button" data-yn-answer="no">No</button>
+            <button class="yn__answer yn__answer--yes" type="button" data-yn-answer="yes">
+              YES
+            </button>
+            <button class="yn__answer yn__answer--no" type="button" data-yn-answer="no">
+              NO
+            </button>
           </div>
           <div class="yn__nav">
             <button class="yn__link" type="button" data-yn-back>← 1つ前の質問に戻る</button>
@@ -75,13 +92,13 @@ const mascot = slot('footer-mascot');
         /* 使い方（スタート画面のときだけ表示） */
         yn.usage && yn.usage.steps.length > 0 && (
           <section class="usage" aria-labelledby="yn-usage-title" data-yn-usage>
-            <h2 class="usage__title" id="yn-usage-title">
+            <h2 class="yn-heading usage__title" id="yn-usage-title">
               {yn.usage.title}
             </h2>
             <ol class="usage__list">
               {yn.usage.steps.map((step, i) => (
-                <li class="usage__item">
-                  <span class="usage__no" aria-hidden="true">
+                <li class="yn-card usage__item">
+                  <span class="yn-tag usage__no" aria-hidden="true">
                     {i + 1}
                   </span>
                   <h3 class="usage__item-title">{step.title}</h3>
@@ -127,6 +144,7 @@ const mascot = slot('footer-mascot');
   const questionEl = root?.querySelector<HTMLElement>('.yn__question');
   const answerButtons = root?.querySelectorAll<HTMLButtonElement>('[data-yn-answer]') ?? [];
   const usageEl = document.querySelector<HTMLElement>('[data-yn-usage]');
+  const heroEl = document.querySelector<HTMLElement>('[data-yn-hero]');
 
   const push = (data: Record<string, unknown>) => {
     const w = window as unknown as { dataLayer?: unknown[] };
@@ -156,6 +174,7 @@ const mascot = slot('footer-mascot');
     current = state;
     if (!startEl || !quizEl) return;
     if (usageEl) usageEl.hidden = !!state;
+    if (heroEl) heroEl.hidden = !!state;
     if (!state) {
       startEl.hidden = false;
       quizEl.hidden = true;
@@ -241,20 +260,43 @@ const mascot = slot('footer-mascot');
 </script>
 
 <style>
-  .yn {
+  /* ロゴの分、上の余白は少なめに */
+  .yn-section {
+    padding-top: clamp(28px, 5vw, 56px);
+  }
+
+  .yn-hero {
     position: relative;
+    z-index: 1;
+    margin: 0 auto clamp(28px, 4vw, 44px);
+    padding-inline: 16px;
+  }
+
+  .yn-hero[hidden] {
+    display: none;
+  }
+
+  .yn {
+    padding: clamp(24px, 5vw, 44px) clamp(20px, 5vw, 48px);
     text-align: center;
   }
 
-  /* スタート画面はカード（コンテナ）だけ中央に置き、文章とチェックボックスは左揃え。見出しと開始ボタンは中央 */
+  /* スタート画面はカード（コンテナ）だけ中央に置き、文章とチェックボックスは左揃え。開始ボタンは中央 */
   .yn__start {
     text-align: left;
   }
 
   .yn__lead {
-    margin-top: 24px;
     font-size: 15px;
     line-height: 1.9;
+  }
+
+  .yn__lead p {
+    margin: 0;
+  }
+
+  .yn__lead p + p {
+    margin-top: 0.4em;
   }
 
   .yn__form {
@@ -264,8 +306,17 @@ const mascot = slot('footer-mascot');
     gap: 28px;
   }
 
-  .yn__form .btn {
+  .yn__start-btn {
     align-self: center;
+  }
+
+  .yn__start-arrow {
+    display: inline-block;
+    transition: transform 0.15s ease;
+  }
+
+  .yn__start-btn:hover .yn__start-arrow {
+    transform: translateX(4px);
   }
 
   .yn__options {
@@ -275,28 +326,50 @@ const mascot = slot('footer-mascot');
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
+    gap: 12px;
   }
 
   .yn__option {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     cursor: pointer;
-    font-weight: 700;
-    font-size: 15px;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 16px;
   }
 
+  /* チェックボックス：紺の縁取り、チェックすると黄色に */
   .yn__option input {
-    width: 20px;
-    height: 20px;
+    appearance: none;
+    flex: none;
+    width: 28px;
+    height: 28px;
     margin: 0;
-    accent-color: var(--c-purple);
+    border: 3px solid var(--yn-ink);
+    border-radius: 8px;
+    background: var(--c-white) center / 18px no-repeat;
+    box-shadow: 2px 2px 0 var(--yn-ink);
+    cursor: pointer;
+    transition:
+      background-color 0.12s ease,
+      transform 0.12s ease;
+  }
+
+  .yn__option input:checked {
+    background-color: var(--yn-yellow);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3.5 10.5 L8 15 L16.5 5' fill='none' stroke='%232b2538' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    transform: rotate(-6deg);
+  }
+
+  .yn__option input:focus-visible {
+    outline: 3px solid var(--c-pink);
+    outline-offset: 3px;
   }
 
   /* 使い方（2024年版の3ステップ） */
   .usage {
-    margin-top: 48px;
+    margin-top: 56px;
   }
 
   .usage[hidden] {
@@ -304,55 +377,62 @@ const mascot = slot('footer-mascot');
   }
 
   .usage__title {
-    margin: 0;
     text-align: center;
-    font-family: var(--font-head);
-    font-weight: 800;
-    font-size: 22px;
-    letter-spacing: 0.06em;
-    color: var(--c-purple);
+    font-size: 26px;
   }
 
   .usage__list {
-    margin: 20px 0 0;
+    margin: 24px 0 0;
     padding: 0;
     list-style: none;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+    gap: 20px;
   }
 
   .usage__item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 24px 18px 22px;
-    border-radius: var(--radius);
-    background: var(--c-white);
-    box-shadow: var(--shadow);
+    padding: 22px 18px 20px;
+    border-width: 3px;
+    border-radius: 20px;
+    box-shadow: 6px 6px 0 var(--yn-ink);
+  }
+
+  /* カードを交互に少し傾ける */
+  .usage__item:nth-child(odd) {
+    transform: rotate(-1.2deg);
+  }
+
+  .usage__item:nth-child(even) {
+    transform: rotate(1.2deg);
   }
 
   .usage__no {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    font-family: var(--font-head);
-    font-weight: 800;
-    font-size: 20px;
+    font-size: 22px;
+    padding: 2px 14px;
+  }
+
+  .usage__item:nth-child(2) .usage__no {
     color: var(--c-white);
     background: var(--c-pink);
+    transform: rotate(4deg);
+  }
+
+  .usage__item:nth-child(3) .usage__no {
+    color: var(--c-white);
+    background: var(--c-purple);
   }
 
   .usage__item-title {
-    margin: 12px 0 0;
+    margin: 14px 0 0;
     text-align: center;
     font-family: var(--font-head);
-    font-weight: 800;
-    font-size: 17px;
+    font-weight: 900;
+    font-size: 18px;
     line-height: 1.5;
-    color: var(--c-purple);
+    color: var(--yn-ink);
   }
 
   .usage__body,
@@ -370,7 +450,7 @@ const mascot = slot('footer-mascot');
   }
 
   .usage__hashtag a {
-    color: var(--c-purple);
+    color: var(--yn-purple-deep);
   }
 
   @media (max-width: 700px) {
@@ -382,116 +462,159 @@ const mascot = slot('footer-mascot');
   .yn__empty {
     margin-top: 28px;
     font-weight: 700;
-    color: var(--c-purple);
+    color: var(--yn-purple-deep);
   }
 
   .yn__disclaimer {
-    margin-top: 32px;
+    margin: 28px 0 0;
     font-size: 12px;
     line-height: 1.7;
     color: var(--c-text-muted);
   }
 
+  /* 質問画面 */
+  .yn__quiz-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
   .yn__step {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: 0.04em;
+  }
+
+  .yn__quiz-title {
     margin: 0;
     font-family: var(--font-head);
     font-weight: 800;
-    font-size: 28px;
-    letter-spacing: 0.06em;
-    color: var(--c-purple);
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    color: var(--yn-purple-deep);
   }
 
+  /* 質問はふきだし（下の YES / NO に向けてしっぽを出す） */
   .yn__question {
     position: relative;
-    margin-top: 16px;
-    min-height: 220px;
+    margin-top: 20px;
+    min-height: 200px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 32px 24px 56px;
-    border-radius: var(--radius);
+    padding: 32px 24px 52px;
+    border: 4px solid var(--yn-ink);
+    border-radius: 28px;
     background: var(--c-bg-lavender);
   }
 
+  .yn__question::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -15px;
+    width: 24px;
+    height: 24px;
+    border-right: 4px solid var(--yn-ink);
+    border-bottom: 4px solid var(--yn-ink);
+    background: var(--c-bg-lavender);
+    transform: translateX(-50%) rotate(45deg);
+  }
+
   .yn__question.is-next {
-    animation: yn-next 0.25s ease-out;
+    animation: yn-next 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .yn__question.is-back {
-    animation: yn-back 0.25s ease-out;
+    animation: yn-back 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   @keyframes yn-next {
     from {
       opacity: 0;
-      transform: translateX(24px);
+      transform: translateX(32px) rotate(2deg) scale(0.96);
     }
   }
 
   @keyframes yn-back {
     from {
       opacity: 0;
-      transform: translateX(-24px);
+      transform: translateX(-32px) rotate(-2deg) scale(0.96);
     }
   }
 
   .yn__question-text {
     margin: 0;
     font-family: var(--font-head);
-    font-weight: 800;
-    font-size: clamp(19px, 3vw, 24px);
+    font-weight: 900;
+    font-size: clamp(20px, 3.2vw, 26px);
     line-height: 1.6;
-    color: var(--c-text);
+    color: var(--yn-ink);
   }
 
-  /* マスコットは控えめに、質問カードの右下に小さく */
+  /* マスコットは控えめに、質問のふきだしの右下に小さく */
   .yn__mascot {
     position: absolute;
-    right: 12px;
-    bottom: 8px;
+    right: 14px;
+    bottom: 10px;
     width: 72px;
     height: auto;
-    opacity: 0.85;
     pointer-events: none;
   }
 
+  /* YES はピンク、NO は黄色（ロゴのふきだしと同じ）。少し傾けて元気に */
   .yn__answers {
-    margin-top: 24px;
+    margin-top: 36px;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    gap: 20px;
   }
 
   .yn__answer {
-    min-height: 64px;
-    border: 0;
+    min-height: 76px;
+    border: 4px solid var(--yn-ink);
     border-radius: 999px;
+    box-shadow: 6px 6px 0 var(--yn-ink);
     font-family: var(--font-head);
-    font-weight: 800;
-    font-size: 22px;
+    font-weight: 900;
+    font-size: 30px;
     letter-spacing: 0.08em;
-    color: var(--c-white);
     cursor: pointer;
-    transition: transform 0.15s ease, filter 0.15s ease;
-  }
-
-  .yn__answer:hover {
-    transform: translateY(-2px);
-    filter: brightness(1.05);
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
   }
 
   .yn__answer--yes {
+    color: var(--c-white);
     background: var(--c-pink);
-    box-shadow: 0 6px 18px rgba(255, 77, 139, 0.35);
+    transform: rotate(-3deg);
   }
 
   .yn__answer--no {
-    background: var(--c-purple);
-    box-shadow: 0 6px 18px rgba(133, 104, 205, 0.35);
+    color: var(--yn-ink);
+    background: var(--yn-yellow);
+    transform: rotate(3deg);
+  }
+
+  .yn__answer:hover {
+    box-shadow: 8px 8px 0 var(--yn-ink);
+    transform: translate(-2px, -2px) rotate(0deg) scale(1.03);
+  }
+
+  .yn__answer:active {
+    box-shadow: 1px 1px 0 var(--yn-ink);
+    transform: translate(5px, 5px) rotate(0deg);
+  }
+
+  .yn__answer:focus-visible {
+    outline: 3px solid var(--yn-purple-deep);
+    outline-offset: 4px;
   }
 
   .yn__nav {
-    margin-top: 28px;
+    margin-top: 32px;
     display: flex;
     justify-content: space-between;
     flex-wrap: wrap;
@@ -502,19 +625,29 @@ const mascot = slot('footer-mascot');
     padding: 6px 4px;
     border: 0;
     background: none;
-    font: inherit;
+    font-family: var(--font-head);
     font-size: 14px;
-    font-weight: 700;
-    color: var(--c-purple);
+    font-weight: 800;
+    color: var(--yn-purple-deep);
     cursor: pointer;
     text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .yn__link:hover {
+    color: var(--c-pink);
   }
 
   @media (prefers-reduced-motion: reduce) {
     .yn__question.is-next,
     .yn__question.is-back {
       animation: none;
+    }
+
+    .yn__answer,
+    .yn__option input {
+      transition: none;
     }
   }
 </style>

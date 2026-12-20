@@ -1,0 +1,148 @@
+---
+/**
+ * おすすめトーク診断のロゴ（横組み）。デザインツールで作ったモックアップ（1200x540 のアートボード）を HTML と SVG で組み直したもの。
+ *   - 寸法はモックアップの px 値に --u（1単位の長さ）を掛けて決める。画面幅に合わせて --u を変えるので、比率を保ったまま縮む
+ *   - スマホ幅では、ふきだしを上、文字を下に縦に並べる（文字はこのとき大きめの --u で描く）
+ *   - 見出し（h1）を兼ねる。文字はサイトのフォント（M PLUS Rounded 1c の 800 / 900）
+ */
+interface Props {
+  /** h1 にするか（スタート画面）。それ以外は div */
+  as?: 'h1' | 'div';
+}
+const { as: Tag = 'h1' } = Astro.props;
+---
+
+<div class="logo">
+  <div class="logo__bubbles" role="img" aria-label="YES と NO のふきだし">
+    <svg class="logo__yes" viewBox="0 0 230 150" aria-hidden="true">
+      <path
+        d="M48 8 H182 A40 40 0 0 1 222 48 V70 A40 40 0 0 1 182 110 H92 L52 142 L60 110 H48 A40 40 0 0 1 8 70 V48 A40 40 0 0 1 48 8 Z"
+        fill="#ff4d8b"
+        stroke="#2b2538"
+        stroke-width="6"
+        stroke-linejoin="round"></path>
+      <text x="115" y="79" text-anchor="middle" font-weight="900" font-size="56" fill="#ffffff">YES!</text>
+    </svg>
+    <svg class="logo__no" viewBox="0 0 200 140" aria-hidden="true">
+      <path
+        d="M44 8 H156 A36 36 0 0 1 192 44 V64 A36 36 0 0 1 156 100 H150 L142 132 L112 100 H44 A36 36 0 0 1 8 64 V44 A36 36 0 0 1 44 8 Z"
+        fill="#ffd23f"
+        stroke="#2b2538"
+        stroke-width="6"
+        stroke-linejoin="round"></path>
+      <text x="100" y="73" text-anchor="middle" font-weight="900" font-size="50" fill="#2b2538">NO?</text>
+    </svg>
+  </div>
+  <div class="logo__text">
+    <p class="logo__event">PHPカンファレンス関西2026</p>
+    <div class="logo__title-wrap">
+      <Tag class="logo__title">おすすめ<br />トーク診断</Tag>
+      <svg class="logo__spark" viewBox="0 0 56 56" aria-hidden="true">
+        <path d="M8 34 L20 28 M18 14 L26 22 M34 6 L34 18" stroke="#ff4d8b" stroke-width="6" stroke-linecap="round"></path>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<style>
+  .logo {
+    /* モックアップの 1px に当たる長さ。横組みの全体幅（約1140単位）が画面に収まるように */
+    --u: min(0.66px, calc((100vw - 32px) / 1140));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 24);
+    font-family: var(--font-head);
+    color: var(--yn-ink);
+  }
+
+  .logo__bubbles {
+    position: relative;
+    flex: none;
+    width: calc(var(--u) * 304);
+    height: calc(var(--u) * 256);
+  }
+
+  .logo__bubbles svg {
+    position: absolute;
+    overflow: visible;
+    font-family: var(--font-head);
+  }
+
+  .logo__yes {
+    left: 0;
+    top: calc(var(--u) * 9);
+    width: calc(var(--u) * 218);
+    transform: rotate(-10deg);
+    filter: drop-shadow(calc(var(--u) * 6) calc(var(--u) * 7) 0 var(--yn-ink));
+  }
+
+  .logo__no {
+    right: 0;
+    bottom: 0;
+    width: calc(var(--u) * 190);
+    transform: rotate(9deg);
+    filter: drop-shadow(calc(var(--u) * 6) calc(var(--u) * 7) 0 var(--yn-ink));
+  }
+
+  .logo__text {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * 10);
+    min-width: 0;
+    transform: rotate(-3deg);
+  }
+
+  .logo__event {
+    margin: 0;
+    font-size: max(13px, calc(var(--u) * 34));
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--yn-purple-deep);
+  }
+
+  .logo__title-wrap {
+    position: relative;
+    align-self: flex-start;
+  }
+
+  .logo__title {
+    margin: 0;
+    font-size: calc(var(--u) * 156);
+    font-weight: 900;
+    line-height: 0.99;
+    letter-spacing: 0.02em;
+    color: var(--yn-ink);
+    text-shadow: max(3px, calc(var(--u) * 8)) max(3px, calc(var(--u) * 8)) 0 var(--c-pink);
+  }
+
+  .logo__spark {
+    position: absolute;
+    right: calc(var(--u) * -40);
+    top: calc(var(--u) * -22);
+    width: calc(var(--u) * 56);
+    height: calc(var(--u) * 56);
+  }
+
+  /* スマホ幅：ふきだしを上、文字を下に。文字の幅（約860単位）が画面に収まるように --u を大きくする */
+  @media (max-width: 640px) {
+    .logo {
+      --u: calc((100vw - 48px) / 860);
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .logo__bubbles {
+      width: calc(var(--u) * 304 * 0.85);
+      height: calc(var(--u) * 256 * 0.85);
+    }
+
+    .logo__yes {
+      width: calc(var(--u) * 218 * 0.85);
+    }
+
+    .logo__no {
+      width: calc(var(--u) * 190 * 0.85);
+    }
+  }
+</style>

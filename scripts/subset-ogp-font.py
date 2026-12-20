@@ -8,6 +8,10 @@
   curl -L -o NotoSansJP-Bold.otf https://github.com/notofonts/noto-cjk/raw/main/Sans/SubsetOTF/JP/NotoSansJP-Bold.otf
   python3 scripts/subset-ogp-font.py NotoSansJP-Bold.otf src/assets/fonts/NotoSansJP-Bold.subset.otf
 
+  # 見出し・タイトル用（ロゴと同じ M PLUS Rounded 1c の Black）。収録していない漢字は Noto Sans JP で表示される
+  curl -L -o MPLUSRounded1c-Black.ttf https://github.com/google/fonts/raw/main/ofl/mplusrounded1c/MPLUSRounded1c-Black.ttf
+  python3 scripts/subset-ogp-font.py MPLUSRounded1c-Black.ttf src/assets/fonts/MPLUSRounded1c-Black.subset.ttf
+
 収録文字: ASCII・Latin-1・記号類・かな・全角英数・JIS X 0213（第1〜第4水準漢字）
 """
 import subprocess
@@ -40,7 +44,9 @@ def main() -> None:
         chars.update(chr(c) for c in range(a, b + 1))
     text = "".join(sorted(chars))
     subprocess.run(
-        ["pyftsubset", src, f"--text={text}", f"--output-file={dst}", "--layout-features=*", "--no-hinting"],
+        ["pyftsubset", src, f"--text={text}", f"--output-file={dst}", "--layout-features=*", "--no-hinting",
+         # 著作権とライセンス（SIL OFL）の表記をフォントの中に残す
+         "--name-IDs=*", "--name-languages=*"],
         check=True,
     )
 
