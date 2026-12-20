@@ -5,11 +5,13 @@
  *   - シェアするのはこのページの URL（クエリ無し）。シェアされたリンクから来た人にも同じページを見せる
  *   - 診断から来たとき（?lt=&poster= 付き）は「あなたにおすすめなのは…」とシェアボタン・「もう一度診断する」（同じ設定で /yn/ へ）
  *     クエリ無し（シェアされたリンクから来た人）は見出しを変え、「あなたも診断してみる」を出す
- *   - 診断から来たときは結果を焦らして見せる（見出し → 2秒後にカード → シェアなどのボタン。スタイルの html.yn-reveal）
+ *   - 診断から来たときは結果を焦らして見せる（見出し → 1.5秒ためてカード → シェアなどのボタン。スタイルの html.yn-reveal）
+ *   - 5回に1回くらい、チケットのお知らせのダイアログを出す（components/yn/TicketDialog.astro）
  *   - GTM（dataLayer）に yn_share（method, talk_uuid）/ yn_restart を送る
  */
 import Base from '../../../layouts/Base.astro';
 import YnDecor from '../../../components/yn/YnDecor.astro';
+import TicketDialog from '../../../components/yn/TicketDialog.astro';
 import '../../../styles/yn.css';
 import { site } from '../../../lib/data';
 import { slot } from '../../../lib/slots';
@@ -160,6 +162,7 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
       </div>
     </div>
   </section>
+  <TicketDialog />
 </Base>
 
 <script>
@@ -522,21 +525,21 @@ const description = `${yn.title}であなたにおすすめのトークは「${t
   /*
    * 結果発表の演出（診断から来たときだけ。html.yn-reveal）
    *   0s     「あなたにおすすめなのは…」を 0.5 秒でフェードイン
-   *   2.5s   2 秒ためてから、トークのカードを弾むようにフェードイン
-   *   3.4s   シェアボタン・「もう一度診断する」・注意書きをフェードイン
+   *   2.0s   1.5 秒ためてから、トークのカードを弾むようにフェードイン
+   *   2.9s   シェアボタン・「もう一度診断する」・注意書きをフェードイン
    */
   :global(html.yn-reveal) .res__heading {
     animation: res-fade 0.5s ease-out both;
   }
 
   :global(html.yn-reveal) .res__card {
-    animation: res-card 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 2.5s both;
+    animation: res-card 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 2s both;
   }
 
   :global(html.yn-reveal) .res__share,
   :global(html.yn-reveal) .res__actions,
   :global(html.yn-reveal) .res__disclaimer {
-    animation: res-fade 0.5s ease-out 3.4s both;
+    animation: res-fade 0.5s ease-out 2.9s both;
   }
 
   @keyframes res-fade {

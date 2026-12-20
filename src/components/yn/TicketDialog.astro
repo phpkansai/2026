@@ -1,0 +1,293 @@
+---
+/**
+ * 診断の結果ページで、5回に1回くらいの確率で出すチケット購入のお知らせ。
+ *   - 「買いました」を選んだ人には出さない。選んだことは localStorage に1週間だけ覚える
+ *   - 「まだです」は Peatix を新しいタブで開いて閉じる。× と Esc は何も記録せずに閉じる
+ *   - 診断から来たときは、シェアボタンが表示されて（フェードインが終わって）から3秒後に出す。
+ *     シェアされたリンクから来た人（シェアボタンが無い）には、開いてから少し待って出す
+ *   - GTM（dataLayer）に yn_ticket_dialog（action: show / not_yet / bought / close / link）を送る
+ *   - 開発サーバーでは ?ticket_dialog=1 を付けると、くじに必ず当たる（確認用。「買いました」の記録があれば出ない）
+ * 文言は src/data/yn-questions.yaml の ticket_dialog。
+ */
+import { isExternal, linkAttrs } from '../../lib/links';
+import { site } from '../../lib/data';
+import { resolveTimetableHref } from '../../lib/fortee';
+import { slot } from '../../lib/slots';
+import { yn } from '../../lib/yn';
+
+const d = yn.ticket_dialog;
+// タイトルを「前・強調・後」に分ける（title_emphasis がタイトルに無ければ強調しない）
+const emIndex = d.title_emphasis ? d.title.indexOf(d.title_emphasis) : -1;
+const titleParts =
+  emIndex >= 0 && d.title_emphasis
+    ? [d.title.slice(0, emIndex), d.title_emphasis, d.title.slice(emIndex + d.title_emphasis.length)]
+    : [d.title, '', ''];
+const logo = slot('hero-logo');
+const timetableHref = await resolveTimetableHref();
+const peatix = site.tickets.peatix_url;
+const links = [
+  { label: d.links.timetable, href: timetableHref, external: isExternal(timetableHref) },
+  { label: d.links.poster_session, href: '/poster-session/', external: false },
+  { label: d.links.tickets, href: peatix, external: true },
+];
+---
+
+{
+  d && (
+    <dialog class="tdlg yn-scope" aria-labelledby="tdlg-title" data-ticket-dialog tabindex="-1">
+      <button class="tdlg__close" type="button" aria-label="閉じる" data-ticket-action="close">
+        ×
+      </button>
+      {logo && <img class="tdlg__logo" src={logo} alt={site.event.name} width="632" height="270" />}
+      <h2 class="yn-heading tdlg__title" id="tdlg-title">
+        {/* 「〜は」と「日付〜」をそれぞれひとかたまりにして、その間でだけ改行する */}
+        <span class="tdlg__title-seg">
+          <span class="tdlg__title-mark">{titleParts[0]}</span>
+        </span>
+        {(titleParts[1] || titleParts[2]) && (
+          <span class="tdlg__title-seg">
+            <span class="tdlg__title-mark">
+              {titleParts[1] && <span class="tdlg__title-em">{titleParts[1]}</span>}
+              {titleParts[2]}
+            </span>
+          </span>
+        )}
+      </h2>
+      <ul class="tdlg__links">
+        {links.map((l) => (
+          <li>
+            <a href={l.href} {...(l.external ? linkAttrs(l.href) : {})} data-ticket-action="link">
+              {l.label}
+              {l.external && <span aria-hidden="true">↗</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="tdlg__question">{d.question}</p>
+      <div class="tdlg__buttons">
+        <a class="yn-btn tdlg__btn" href={peatix} target="_blank" rel="noopener noreferrer" data-ticket-action="not_yet">
+          {d.not_yet_button}
+        </a>
+        <button class="yn-btn yn-btn--sub tdlg__btn" type="button" data-ticket-action="bought">
+          {d.bought_button}
+        </button>
+      </div>
+    </dialog>
+  )
+}
+
+<script>
+  const KEY = 'phpkansai2026.yn.ticket_bought';
+  const KEEP_MS = 7 * 24 * 60 * 60 * 1000; // 1週間
+  const RATE = 0.2; // 5回に1回
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-ticket-dialog]');
+
+  const push = (data: Record<string, unknown>) => {
+    const w = window as unknown as { dataLayer?: unknown[] };
+    w.dataLayer = w.dataLayer || [];
+    w.dataLayer.push(data);
+  };
+
+  /** 「買いました」を1週間以内に選んでいるか。期限切れの記録は消す */
+  const bought = () => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      const at = Number(JSON.parse(raw)?.at);
+      if (Number.isFinite(at) && Date.now() - at < KEEP_MS) return true;
+      localStorage.removeItem(KEY);
+    } catch {
+      // localStorage が使えない・壊れている場合は、買っていない扱い
+    }
+    return false;
+  };
+
+  const remember = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ at: Date.now() }));
+    } catch {
+      // 保存できない場合は、次回また出ることがある
+    }
+  };
+
+  const force = import.meta.env.DEV && new URLSearchParams(location.search).get('ticket_dialog') === '1';
+
+  if (dialog && typeof dialog.showModal === 'function' && !bought() && (force || Math.random() < RATE)) {
+    const open = () => {
+      if (dialog.open) return;
+      dialog.showModal();
+      // 開いた直後に × ボタンへフォーカスの枠が出ないよう、ダイアログ自体にフォーカスする（Tab で中のボタンへ移れる）
+      dialog.focus();
+      push({ event: 'yn_ticket_dialog', action: 'show' });
+    };
+    const AFTER_SHARE_MS = 3000;
+    const own = /[?&](lt|poster)=/.test(location.search);
+    const share = document.querySelector<HTMLElement>('.res__share');
+    const animated = document.documentElement.classList.contains('yn-reveal') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (own && share && animated) {
+      // シェアボタンのフェードインが終わってから3秒後（animationend が来ない場合に備えて、予定の時刻にも出す）
+      let timer = setTimeout(open, 3400 + AFTER_SHARE_MS + 500);
+      const onEnd = (e: AnimationEvent) => {
+        if (e.target !== share) return; // 中の要素のアニメーションは無視
+        share.removeEventListener('animationend', onEnd);
+        clearTimeout(timer);
+        timer = setTimeout(open, AFTER_SHARE_MS);
+      };
+      share.addEventListener('animationend', onEnd);
+    } else {
+      setTimeout(open, own ? AFTER_SHARE_MS : 1200);
+    }
+
+    dialog.querySelectorAll<HTMLElement>('[data-ticket-action]').forEach((el) =>
+      el.addEventListener('click', () => {
+        const action = el.dataset.ticketAction;
+        push({ event: 'yn_ticket_dialog', action, ...(action === 'link' ? { link_url: el.getAttribute('href') } : {}) });
+        if (action === 'bought') remember();
+        if (action !== 'link') dialog.close();
+      }),
+    );
+    dialog.addEventListener('cancel', () => push({ event: 'yn_ticket_dialog', action: 'close' }));
+  }
+</script>
+
+<style>
+  .tdlg {
+    width: min(100% - 32px, 480px);
+    max-height: calc(100% - 32px);
+    margin: auto;
+    padding: 28px clamp(20px, 5vw, 36px) 28px;
+    overflow: auto;
+    border: 4px solid var(--yn-ink);
+    border-radius: 24px;
+    background: var(--c-white);
+    box-shadow: 8px 8px 0 var(--yn-ink);
+    text-align: center;
+  }
+
+  .tdlg:focus {
+    outline: none;
+  }
+
+  .tdlg[open] {
+    animation: tdlg-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .tdlg::backdrop {
+    background: rgba(43, 37, 56, 0.55);
+  }
+
+  @keyframes tdlg-in {
+    from {
+      opacity: 0;
+      scale: 0.85;
+      rotate: -2deg;
+    }
+  }
+
+  .tdlg__close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    font-size: 26px;
+    line-height: 1;
+    color: var(--yn-ink);
+    cursor: pointer;
+  }
+
+  .tdlg__close:hover {
+    background: var(--c-bg-lavender);
+  }
+
+  .tdlg__logo {
+    display: block;
+    width: min(240px, 70%);
+    height: auto;
+    margin: 4px auto 0;
+  }
+
+  /* いちばん目立たせたい行。影は読みづらいので付けず、大きめの文字と黄色のマーカーで目立たせる */
+  .tdlg__title {
+    margin-top: 16px;
+    /* 「PHPカンファレンス関西2026は」が1行に収まる大きさ（ダイアログの左右の余白・縁取りの分 88px を引いた幅に比例） */
+    font-size: clamp(14px, calc((100vw - 88px) * 0.064), 24px);
+    line-height: 1.55;
+    text-shadow: none;
+  }
+
+  .tdlg__title-seg {
+    display: inline-block;
+    max-width: 100%;
+  }
+
+  .tdlg__title-mark {
+    background: linear-gradient(transparent 62%, var(--yn-yellow) 62%, var(--yn-yellow) 92%, transparent 92%);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* 日付だけ文字色をピンクに */
+  .tdlg__title-em {
+    color: var(--c-pink);
+  }
+
+  /* リンクは控えめに、小さな文字リンクを横に並べる */
+  .tdlg__links {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 18px;
+    font-size: 14px;
+  }
+
+  .tdlg__links a {
+    font-weight: 700;
+    color: var(--yn-purple-deep);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .tdlg__links a:hover {
+    color: var(--c-pink);
+  }
+
+  .tdlg__links span {
+    margin-left: 2px;
+    font-size: 12px;
+  }
+
+  .tdlg__question {
+    margin: 22px 0 0;
+    font-family: var(--font-head);
+    font-weight: 800;
+    color: var(--yn-purple-deep);
+  }
+
+  .tdlg__buttons {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .tdlg__btn {
+    min-height: 52px;
+    padding-inline: 12px;
+    font-size: 17px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tdlg[open] {
+      animation: none;
+    }
+  }
+</style>

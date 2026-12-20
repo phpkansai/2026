@@ -79,6 +79,15 @@ export interface YnConfig {
     try_button: string;
   };
   ogp: { heading: string };
+  /** 結果ページで 5回に1回くらい出すチケットのお知らせ（components/yn/TicketDialog.astro） */
+  ticket_dialog: {
+    title: string;
+    title_emphasis?: string;
+    links: { timetable: string; poster_session: string; tickets: string };
+    question: string;
+    not_yet_button: string;
+    bought_button: string;
+  };
   trees: Partial<Record<TreeKey, YnTree | null>>;
 }
 

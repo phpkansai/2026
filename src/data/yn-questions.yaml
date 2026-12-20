@@ -96,6 +96,20 @@ result:
   # シェアされたリンクから来た人向けのボタン
   try_button: "あなたも診断してみる"
 
+# 結果ページで 5回に1回くらい出すチケットのお知らせ。「買いました」を選んだ人には1週間出さない
+#   「まだです」は Peatix（site.yaml の tickets.peatix_url）を開く
+ticket_dialog:
+  title: "PHPカンファレンス関西2026は2027年1月16日（土）開催!!"
+  # title の中で、文字色を変えて目立たせる部分（title に含まれる文字列。不要なら空にする）
+  title_emphasis: "2027年1月16日（土）"
+  links:
+    timetable: "タイムテーブル"
+    poster_session: "ポスターセッション"
+    tickets: "チケット販売ページ（Peatix）"
+  question: "チケットはもう買いましたか？"
+  not_yet_button: "まだです"
+  bought_button: "買いました"
+
 ogp:
   heading: "わたしにおすすめのトークは…"
 
