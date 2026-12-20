@@ -26,14 +26,27 @@ const mascot = slot('footer-mascot');
 const base = site.url.replace(/\/$/, '');
 const pageUrl = `${base}/yn/result/${talk.uuid}/`;
 
-const shortTitle = talk.title.length > 40 ? `${talk.title.slice(0, 40)}…` : talk.title;
-const shareText = r.share_text.replace('{title}', shortTitle);
+/** X の文字数の数え方（おおよそ）：URL は23文字、半角英数・一部の記号は1文字、それ以外（全角・絵文字）は2文字 */
+const xLength = (text: string) =>
+  [...text.replace(/https?:\/\/\S+/g, 'x'.repeat(23))].reduce((n, c) => {
+    const cp = c.codePointAt(0) ?? 0;
+    const narrow = cp <= 0x10ff || (cp >= 0x2000 && cp <= 0x200d) || (cp >= 0x2010 && cp <= 0x201f) || (cp >= 0x2032 && cp <= 0x2037);
+    return n + (narrow ? 1 : 2);
+  }, 0);
+const fillShare = (title: string) =>
+  r.share_text.replaceAll('{title}', title).replaceAll('{speaker}', talk.speaker.name).replaceAll('{url}', pageUrl);
+/** 本文（URL 込み）。X の上限を超えるときだけタイトルを末尾から省略する */
+let shareText = fillShare(talk.title);
+for (let n = [...talk.title].length - 1; xLength(shareText) > 280 && n > 10; n--) {
+  shareText = fillShare(`${[...talk.title].slice(0, n).join('')}…`);
+}
 const share = {
-  x: `https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`,
+  // URL は本文の中に入れている（url パラメータを使うと X が本文の末尾に付け足すため、位置を決められない）
+  x: `https://x.com/intent/post?text=${encodeURIComponent(shareText)}`,
   facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}`,
-  line: `https://line.me/R/msg/text/?${encodeURIComponent(`${shareText}\n${pageUrl}`)}`,
+  line: `https://line.me/R/msg/text/?${encodeURIComponent(shareText)}`,
 };
-const copyText = `${shareText}\n${pageUrl}`;
+const copyText = shareText;
 
 const meta =
   talk.category === 'poster'

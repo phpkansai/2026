@@ -76,8 +76,20 @@ result:
   # シェアボタン。メインのボタンで X に投稿し、横の ▼ で開くメニューから他の方法を選ぶ（2024年版と同じ形）
   share_button: "Xで結果をシェアする"
   share_more_label: "ほかの方法でシェア"
-  # X・Facebook・LINE・コピーの本文。{title} はトークのタイトル（長いときは省略）に置き換わります
-  share_text: "わたしにおすすめのトークは「{title}」でした！ #phpkansai #トーク診断"
+  # X・LINE・コピーの本文（Facebook は URL だけを渡す）。置き換わるもの:
+  #   {title} トークのタイトル / {speaker} 発表者名 / {url} 結果ページの URL
+  #   X の文字数（280。全角は2文字・URL は23文字で数える）を超えるときだけ、タイトルを末尾から省略する
+  share_text: |-
+    PHPカンファレンス関西2026
+    ✨おすすめトーク診断✨
+
+    私におすすめのトークはこれでした!!
+
+    {title}
+    by {speaker}さん
+
+    #phpkansai #トーク診断
+    {url}
   copy_button: "シェア文をコピー"
   copied: "コピーしました"
   retry_button: "もう一度診断する"
