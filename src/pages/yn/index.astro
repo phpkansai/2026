@@ -1,0 +1,653 @@
+---
+/**
+ * おすすめトーク診断（/yn/）。スタート画面と質問を1ページで切り替える（質問ごとの URL は作らない）。
+ *   - スタート画面で「LTを含める」「ポスターセッションを含める」を選ぶ（初期値はどちらも ON。?lt=0 / ?poster=0 で初期値を変えられる）
+ *   - 組み合わせに対応する木（yn-questions.yaml の trees.*）で質問を進め、結果が決まったら /yn/result/<UUID>/?lt=&poster= へ移動する
+ *   - 1問ごとに history.pushState するので、「1つ前の質問に戻る」ボタンでもブラウザの戻る操作でも1問ずつ戻れる
+ *     （結果ページからブラウザで戻ると、最後の質問に戻る）
+ *   - GTM（dataLayer）に yn_start / yn_answer / yn_back / yn_result を送る。GTM のタグは本番ビルドだけ入る（Base.astro）
+ * 文言・分岐は src/data/yn-questions.yaml。木はビルド時に検査する（lib/yn.ts の validateTrees）。
+ */
+import Base from '../../layouts/Base.astro';
+import YnDecor from '../../components/yn/YnDecor.astro';
+import YnLogo from '../../components/yn/YnLogo.astro';
+import '../../styles/yn.css';
+import { slot } from '../../lib/slots';
+import { yn, validateTrees, clientTrees, configuredTrees } from '../../lib/yn';
+
+await validateTrees();
+const ready = Object.keys(configuredTrees()).length > 0;
+const trees = clientTrees();
+const mascot = slot('footer-mascot');
+---
+
+<Base title={yn.title} subpage description={yn.description}>
+  <section class="section section--pink yn-scope yn-section">
+    <YnDecor />
+    {/* ロゴ（スタート画面のときだけ表示。見出し h1 を兼ねる） */}
+    <div class="yn-hero" data-yn-hero>
+      <YnLogo />
+    </div>
+    <div class="container--narrow">
+      <div class="yn-card yn" data-yn>
+        {/* スタート画面 */}
+        <div class="yn__start" data-yn-start>
+          <div class="yn__lead">
+            {yn.lead.map((p) => <p>{p}</p>)}
+          </div>
+          {
+            ready ? (
+              <form class="yn__form" data-yn-form>
+                <fieldset class="yn__options">
+                  <legend class="visually-hidden">診断の対象</legend>
+                  <label class="yn__option">
+                    <input type="checkbox" name="lt" checked />
+                    <span>{yn.options.lt}</span>
+                  </label>
+                  <label class="yn__option">
+                    <input type="checkbox" name="poster" checked />
+                    <span>{yn.options.poster}</span>
+                  </label>
+                </fieldset>
+                <button class="yn-btn yn__start-btn" type="submit">
+                  {yn.start_button}
+                  <span class="yn__start-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </button>
+              </form>
+            ) : (
+              <p class="yn__empty">診断は準備中です。もうしばらくお待ちください。</p>
+            )
+          }
+          <p class="yn__disclaimer">{yn.disclaimer}</p>
+        </div>
+
+        {/* 質問画面 */}
+        <div class="yn__quiz" data-yn-quiz hidden>
+          <div class="yn__quiz-head">
+            <p class="yn-tag yn__step" data-yn-step aria-live="polite"></p>
+            <p class="yn__quiz-title">{yn.title}</p>
+          </div>
+          <div class="yn__question">
+            <p class="yn__question-text" data-yn-text></p>
+            {mascot && <img class="yn__mascot" src={mascot} alt="" width="341" height="175" />}
+          </div>
+          <div class="yn__answers">
+            <button class="yn__answer yn__answer--yes" type="button" data-yn-answer="yes">
+              YES
+            </button>
+            <button class="yn__answer yn__answer--no" type="button" data-yn-answer="no">
+              NO
+            </button>
+          </div>
+          <div class="yn__nav">
+            <button class="yn__link" type="button" data-yn-back>← 1つ前の質問に戻る</button>
+            <button class="yn__link" type="button" data-yn-restart>はじめからやり直す</button>
+          </div>
+        </div>
+      </div>
+
+      {
+        /* 使い方（スタート画面のときだけ表示） */
+        yn.usage && yn.usage.steps.length > 0 && (
+          <section class="usage" aria-labelledby="yn-usage-title" data-yn-usage>
+            <h2 class="yn-heading usage__title" id="yn-usage-title">
+              {yn.usage.title}
+            </h2>
+            <ol class="usage__list">
+              {yn.usage.steps.map((step, i) => (
+                <li class="yn-card usage__item">
+                  <span class="yn-tag usage__no" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <h3 class="usage__item-title">{step.title}</h3>
+                  {step.body.map((p) => (
+                    <p class="usage__body">{p}</p>
+                  ))}
+                  {step.hashtag && (
+                    <p class="usage__hashtag">
+                      ハッシュタグ：
+                      <a
+                        href={`https://x.com/search?q=${encodeURIComponent(`#${step.hashtag}`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        #{step.hashtag}
+                      </a>
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      }
+    </div>
+  </section>
+  <script type="application/json" id="yn-trees" set:html={JSON.stringify(trees)} />
+</Base>
+
+<script>
+  type Next = string | { result: string };
+  type Tree = { start: string; questions: Record<string, { text: string; yes: Next; no: Next }> };
+  /** history.state に入れる診断の状態。path は通ってきた質問のキー（最後が今の質問） */
+  type YnState = { yn: true; lt: boolean; poster: boolean; tree: string; path: string[] };
+
+  const trees = JSON.parse(document.getElementById('yn-trees')?.textContent || '{}') as Record<string, Tree>;
+  const root = document.querySelector<HTMLElement>('[data-yn]');
+  const startEl = root?.querySelector<HTMLElement>('[data-yn-start]');
+  const quizEl = root?.querySelector<HTMLElement>('[data-yn-quiz]');
+  const form = root?.querySelector<HTMLFormElement>('[data-yn-form]');
+  const stepEl = root?.querySelector<HTMLElement>('[data-yn-step]');
+  const textEl = root?.querySelector<HTMLElement>('[data-yn-text]');
+  const questionEl = root?.querySelector<HTMLElement>('.yn__question');
+  const answerButtons = root?.querySelectorAll<HTMLButtonElement>('[data-yn-answer]') ?? [];
+  const usageEl = document.querySelector<HTMLElement>('[data-yn-usage]');
+  const heroEl = document.querySelector<HTMLElement>('[data-yn-hero]');
+
+  const push = (data: Record<string, unknown>) => {
+    const w = window as unknown as { dataLayer?: unknown[] };
+    w.dataLayer = w.dataLayer || [];
+    w.dataLayer.push(data);
+  };
+
+  /** lib/yn.ts の treeKeyOf と同じ規則 */
+  const treeKeyOf = (lt: boolean, poster: boolean) => (lt && poster ? 'all' : poster ? 'no_lt' : lt ? 'no_poster' : 'talk_only');
+
+  const isYnState = (s: unknown): s is YnState =>
+    !!s && typeof s === 'object' && (s as YnState).yn === true && Array.isArray((s as YnState).path) && !!trees[(s as YnState).tree];
+
+  // ?lt=0 / ?poster=0 でチェックボックスの初期値を変える（結果ページの「もう一度診断する」から同じ設定で戻る）
+  if (form) {
+    const params = new URLSearchParams(location.search);
+    for (const name of ['lt', 'poster']) {
+      const input = form.elements.namedItem(name) as HTMLInputElement | null;
+      if (input && params.has(name)) input.checked = params.get(name) !== '0';
+    }
+  }
+
+  let current: YnState | null = null;
+
+  function render(state: YnState | null) {
+    const prev = current;
+    current = state;
+    if (!startEl || !quizEl) return;
+    if (usageEl) usageEl.hidden = !!state;
+    if (heroEl) heroEl.hidden = !!state;
+    if (!state) {
+      startEl.hidden = false;
+      quizEl.hidden = true;
+      return;
+    }
+    const tree = trees[state.tree];
+    const key = state.path[state.path.length - 1];
+    const q = tree.questions[key];
+    if (!q) {
+      // yaml が更新されて、保存されていた質問が無くなった場合はスタート画面へ
+      history.replaceState(null, '', location.href);
+      render(null);
+      return;
+    }
+    startEl.hidden = true;
+    quizEl.hidden = false;
+    if (stepEl) stepEl.textContent = `Q${state.path.length}`;
+    if (textEl) textEl.textContent = q.text;
+    // 質問が切り替わったことが分かるよう、カードを軽く動かす（戻るときは逆向き）
+    if (questionEl && prev) {
+      const back = prev.path.length > state.path.length;
+      questionEl.classList.remove('is-next', 'is-back');
+      void questionEl.offsetWidth;
+      questionEl.classList.add(back ? 'is-back' : 'is-next');
+    }
+  }
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const lt = (form.elements.namedItem('lt') as HTMLInputElement).checked;
+    const poster = (form.elements.namedItem('poster') as HTMLInputElement).checked;
+    const tree = treeKeyOf(lt, poster);
+    if (!trees[tree]) return;
+    const state: YnState = { yn: true, lt, poster, tree, path: [trees[tree].start] };
+    push({ event: 'yn_start', include_lt: lt, include_poster: poster });
+    history.pushState(state, '', location.href);
+    render(state);
+    window.scrollTo({ top: 0 });
+  });
+
+  let locked = false;
+  answerButtons.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      if (!current || locked) return;
+      // 連打で2問進まないよう、少しの間だけ受け付けない
+      locked = true;
+      setTimeout(() => (locked = false), 350);
+      const answer = btn.dataset.ynAnswer as 'yes' | 'no';
+      const key = current.path[current.path.length - 1];
+      const next = trees[current.tree].questions[key][answer];
+      push({ event: 'yn_answer', question_id: key, answer, step: current.path.length, tree: current.tree });
+      if (typeof next === 'object') {
+        push({ event: 'yn_result', talk_uuid: next.result, steps: current.path.length, tree: current.tree });
+        const q = new URLSearchParams({ lt: current.lt ? '1' : '0', poster: current.poster ? '1' : '0' });
+        location.assign(`/yn/result/${next.result}/?${q}`);
+        return;
+      }
+      const state: YnState = { ...current, path: [...current.path, next] };
+      history.pushState(state, '', location.href);
+      render(state);
+    }),
+  );
+
+  root?.querySelector('[data-yn-back]')?.addEventListener('click', () => history.back());
+
+  root?.querySelector('[data-yn-restart]')?.addEventListener('click', () => {
+    push({ event: 'yn_restart' });
+    // 履歴を質問の数だけ戻すと遅いので、スタート画面を新しい履歴として積む
+    history.pushState(null, '', location.href);
+    render(null);
+  });
+
+  window.addEventListener('popstate', (e) => {
+    const state = isYnState(e.state) ? e.state : null;
+    if (current && (!state || state.path.length < current.path.length)) {
+      push({ event: 'yn_back', question_id: current.path[current.path.length - 1], step: current.path.length });
+    }
+    render(state);
+  });
+
+  // 再読み込み・結果ページから戻ったときは、保存されている状態から再開する
+  render(isYnState(history.state) ? history.state : null);
+</script>
+
+<style>
+  /* ロゴの分、上の余白は少なめに */
+  .yn-section {
+    padding-top: clamp(28px, 5vw, 56px);
+  }
+
+  .yn-hero {
+    position: relative;
+    z-index: 1;
+    margin: 0 auto clamp(28px, 4vw, 44px);
+    padding-inline: 16px;
+  }
+
+  .yn-hero[hidden] {
+    display: none;
+  }
+
+  .yn {
+    padding: clamp(24px, 5vw, 44px) clamp(20px, 5vw, 48px);
+    text-align: center;
+  }
+
+  /* スタート画面はカード（コンテナ）だけ中央に置き、文章とチェックボックスは左揃え。開始ボタンは中央 */
+  .yn__start {
+    text-align: left;
+  }
+
+  .yn__lead {
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  .yn__lead p {
+    margin: 0;
+  }
+
+  .yn__lead p + p {
+    margin-top: 0.4em;
+  }
+
+  .yn__form {
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .yn__start-btn {
+    align-self: center;
+  }
+
+  .yn__start-arrow {
+    display: inline-block;
+    transition: transform 0.15s ease;
+  }
+
+  .yn__start-btn:hover .yn__start-arrow {
+    transform: translateX(4px);
+  }
+
+  .yn__options {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .yn__option {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 16px;
+  }
+
+  /* チェックボックス：紺の縁取り、チェックすると黄色に */
+  .yn__option input {
+    appearance: none;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    border: 3px solid var(--yn-ink);
+    border-radius: 8px;
+    background: var(--c-white) center / 18px no-repeat;
+    box-shadow: 2px 2px 0 var(--yn-ink);
+    cursor: pointer;
+    transition:
+      background-color 0.12s ease,
+      transform 0.12s ease;
+  }
+
+  .yn__option input:checked {
+    background-color: var(--yn-yellow);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3.5 10.5 L8 15 L16.5 5' fill='none' stroke='%232b2538' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    transform: rotate(-6deg);
+  }
+
+  .yn__option input:focus-visible {
+    outline: 3px solid var(--c-pink);
+    outline-offset: 3px;
+  }
+
+  /* 使い方（2024年版の3ステップ） */
+  .usage {
+    margin-top: 56px;
+  }
+
+  .usage[hidden] {
+    display: none;
+  }
+
+  .usage__title {
+    text-align: center;
+    font-size: 26px;
+  }
+
+  .usage__list {
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .usage__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 22px 18px 20px;
+    border-width: 3px;
+    border-radius: 20px;
+    box-shadow: 6px 6px 0 var(--yn-ink);
+  }
+
+  /* カードを交互に少し傾ける */
+  .usage__item:nth-child(odd) {
+    transform: rotate(-1.2deg);
+  }
+
+  .usage__item:nth-child(even) {
+    transform: rotate(1.2deg);
+  }
+
+  .usage__no {
+    font-size: 22px;
+    padding: 2px 14px;
+  }
+
+  .usage__item:nth-child(2) .usage__no {
+    color: var(--c-white);
+    background: var(--c-pink);
+    transform: rotate(4deg);
+  }
+
+  .usage__item:nth-child(3) .usage__no {
+    color: var(--c-white);
+    background: var(--c-purple);
+  }
+
+  .usage__item-title {
+    margin: 14px 0 0;
+    text-align: center;
+    font-family: var(--font-head);
+    font-weight: 900;
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--yn-ink);
+  }
+
+  .usage__body,
+  .usage__hashtag {
+    align-self: stretch;
+    text-align: left;
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .usage__hashtag {
+    margin-top: 6px;
+    font-weight: 700;
+  }
+
+  .usage__hashtag a {
+    color: var(--yn-purple-deep);
+  }
+
+  @media (max-width: 700px) {
+    .usage__list {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .yn__empty {
+    margin-top: 28px;
+    font-weight: 700;
+    color: var(--yn-purple-deep);
+  }
+
+  .yn__disclaimer {
+    margin: 28px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--c-text-muted);
+  }
+
+  /* 質問画面 */
+  .yn__quiz-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .yn__step {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: 0.04em;
+  }
+
+  .yn__quiz-title {
+    margin: 0;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    color: var(--yn-purple-deep);
+  }
+
+  /* 質問はふきだし（下の YES / NO に向けてしっぽを出す） */
+  .yn__question {
+    position: relative;
+    margin-top: 20px;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px 52px;
+    border: 4px solid var(--yn-ink);
+    border-radius: 28px;
+    background: var(--c-bg-lavender);
+  }
+
+  .yn__question::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -15px;
+    width: 24px;
+    height: 24px;
+    border-right: 4px solid var(--yn-ink);
+    border-bottom: 4px solid var(--yn-ink);
+    background: var(--c-bg-lavender);
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  .yn__question.is-next {
+    animation: yn-next 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .yn__question.is-back {
+    animation: yn-back 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes yn-next {
+    from {
+      opacity: 0;
+      transform: translateX(32px) rotate(2deg) scale(0.96);
+    }
+  }
+
+  @keyframes yn-back {
+    from {
+      opacity: 0;
+      transform: translateX(-32px) rotate(-2deg) scale(0.96);
+    }
+  }
+
+  .yn__question-text {
+    margin: 0;
+    font-family: var(--font-head);
+    font-weight: 900;
+    font-size: clamp(20px, 3.2vw, 26px);
+    line-height: 1.6;
+    color: var(--yn-ink);
+  }
+
+  /* マスコットは控えめに、質問のふきだしの右下に小さく */
+  .yn__mascot {
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    width: 72px;
+    height: auto;
+    pointer-events: none;
+  }
+
+  /* YES はピンク、NO は黄色（ロゴのふきだしと同じ）。少し傾けて元気に */
+  .yn__answers {
+    margin-top: 36px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .yn__answer {
+    min-height: 76px;
+    border: 4px solid var(--yn-ink);
+    border-radius: 999px;
+    box-shadow: 6px 6px 0 var(--yn-ink);
+    font-family: var(--font-head);
+    font-weight: 900;
+    font-size: 30px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
+  }
+
+  .yn__answer--yes {
+    color: var(--c-white);
+    background: var(--c-pink);
+    transform: rotate(-3deg);
+  }
+
+  .yn__answer--no {
+    color: var(--yn-ink);
+    background: var(--yn-yellow);
+    transform: rotate(3deg);
+  }
+
+  .yn__answer:hover {
+    box-shadow: 8px 8px 0 var(--yn-ink);
+    transform: translate(-2px, -2px) rotate(0deg) scale(1.03);
+  }
+
+  .yn__answer:active {
+    box-shadow: 1px 1px 0 var(--yn-ink);
+    transform: translate(5px, 5px) rotate(0deg);
+  }
+
+  .yn__answer:focus-visible {
+    outline: 3px solid var(--yn-purple-deep);
+    outline-offset: 4px;
+  }
+
+  .yn__nav {
+    margin-top: 32px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .yn__link {
+    padding: 6px 4px;
+    border: 0;
+    background: none;
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--yn-purple-deep);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .yn__link:hover {
+    color: var(--c-pink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .yn__question.is-next,
+    .yn__question.is-back {
+      animation: none;
+    }
+
+    .yn__answer,
+    .yn__option input {
+      transition: none;
+    }
+  }
+</style>
