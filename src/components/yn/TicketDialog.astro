@@ -1,7 +1,7 @@
 ---
 /**
  * 診断の結果ページで、5回に1回くらいの確率で出すチケット購入のお知らせ。
- *   - 「買いました」を選んだ人には出さない。選んだことは localStorage に1週間だけ覚える
+ *   - 「買いました」を選んだ人には出さない。選んだことは localStorage に2日だけ覚える
  *   - 「まだです」は Peatix を新しいタブで開いて閉じる。× と Esc は何も記録せずに閉じる
  *   - 診断から来たときは、シェアボタンが表示されて（フェードインが終わって）から3秒後に出す。
  *     シェアされたリンクから来た人（シェアボタンが無い）には、開いてから少し待って出す
@@ -118,7 +118,7 @@ const links = [
 
 <script>
   const KEY = 'phpkansai2026.yn.ticket_bought';
-  const KEEP_MS = 7 * 24 * 60 * 60 * 1000; // 1週間
+  const KEEP_MS = 2 * 24 * 60 * 60 * 1000; // 2日
   const RATE = 0.2; // 5回に1回
 
   const dialog = document.querySelector<HTMLDialogElement>('[data-ticket-dialog]');
@@ -129,7 +129,7 @@ const links = [
     w.dataLayer.push(data);
   };
 
-  /** 「買いました」を1週間以内に選んでいるか。期限切れの記録は消す */
+  /** 「買いました」を2日以内に選んでいるか。期限切れの記録は消す */
   const bought = () => {
     try {
       const raw = localStorage.getItem(KEY);
