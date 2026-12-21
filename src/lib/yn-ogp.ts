@@ -255,3 +255,123 @@ export async function renderYnOgp(talk: YnTalk): Promise<Buffer> {
   });
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
+
+/**
+ * 診断トップ（/yn/）のOGP画像。ロゴ（ふきだし ＋ 「おすすめトーク診断」）を大きく置き、下の帯にキャッチコピーを入れる。
+ * 位置や大きさはデザインのモックアップ（1200x630）の値に合わせている。
+ */
+export async function renderYnTopOgp(): Promise<Buffer> {
+  const AREA_H = 530; // 帯より上
+  const decor = (src: string, left: number, top: number, size: number, rotate = 0, height = size) =>
+    h('img', { position: 'absolute', left, top, width: size, height, transform: `rotate(${rotate}deg)` }, undefined, {
+      src,
+      width: size,
+      height,
+    });
+  /** ふきだし（影の分だけ大きい SVG）と文字を、回転する箱にまとめる。s は viewBox からの縮尺 */
+  const bubble = (o: {
+    src: string; left: number; top: number; w: number; h: number; vbW: number; vbH: number; s: number; rotate: number;
+    text: string; fontSize: number; color: string; baseline: number;
+  }) =>
+    h('div', { position: 'absolute', left: o.left, top: o.top, width: o.w, height: o.h, display: 'flex', transform: `rotate(${o.rotate}deg)` }, [
+      h('img', { position: 'absolute', left: 0, top: 0, width: o.vbW * o.s, height: o.vbH * o.s }, undefined, {
+        src: o.src,
+        width: o.vbW * o.s,
+        height: o.vbH * o.s,
+      }),
+      h(
+        'div',
+        {
+          position: 'absolute',
+          left: 0,
+          top: o.baseline - o.fontSize * 0.86,
+          width: o.w,
+          display: 'flex',
+          justifyContent: 'center',
+          fontSize: o.fontSize,
+          lineHeight: 1,
+          color: o.color,
+        },
+        o.text,
+      ),
+    ]);
+  const yesS = 218 / 230;
+  const noS = 190 / 200;
+  const BUBBLES_TOP = 36 + (AREA_H - 36 - 28 - 256) / 2;
+  const TEXT_H = 49 + 10 + 178 * 0.99 * 2;
+  const TEXT_TOP = 36 + (AREA_H - 36 - 28 - TEXT_H) / 2;
+
+  const tree = h(
+    'div',
+    { position: 'relative', width: W, height: H, display: 'flex', background: BG, fontFamily: 'MPLUSRounded', fontWeight: 900, color: INK },
+    [
+      decor(sparkUri(YELLOW), 1110, 34, 40, 12),
+      decor(dotUri(PINK), 1050, 490, 18),
+      decor(triUri(PURPLE), 200, 482, 26, -15),
+      decor(waveUri(PINK), 30, 470, 60, -8, 30),
+      decor(dotUri(PURPLE), 380, 28, 14),
+      decor(sparkUri(PINK), 20, 24, 28, -10),
+      decor(dotUri(PURPLE), 1150, 200, 12),
+      decor(triUri(YELLOW), 1132, 482, 30, 20),
+
+      // YES / NO のふきだし（304x256 の箱の中）
+      h('div', { position: 'absolute', left: 28, top: BUBBLES_TOP, width: 304, height: 256, display: 'flex' }, [
+        bubble({ src: yesBubble, left: 0, top: 9, w: 218, h: 142, vbW: 240, vbH: 160, s: yesS, rotate: -10, text: 'YES!', fontSize: 56 * yesS, color: '#ffffff', baseline: 79 * yesS }),
+        bubble({ src: noBubble, left: 304 - 190, top: 256 - 133, w: 190, h: 133, vbW: 210, vbH: 150, s: noS, rotate: 9, text: 'NO?', fontSize: 50 * noS, color: INK, baseline: 73 * noS }),
+      ]),
+
+      // 大会名 ＋ 「おすすめ / トーク診断」
+      h(
+        'div',
+        { position: 'absolute', left: 28 + 304 + 16 - 84, top: TEXT_TOP, display: 'flex', flexDirection: 'column', gap: 10, transform: 'rotate(-3deg)' },
+        [
+          h('div', { display: 'flex', fontSize: 34, letterSpacing: 34 * 0.06, color: PURPLE_DEEP }, site.event.name),
+          h('div', { position: 'relative', display: 'flex', flexDirection: 'column', alignSelf: 'flex-start' }, [
+            h('div', { display: 'flex', fontSize: 178, lineHeight: 0.99, letterSpacing: 178 * 0.02, color: INK, textShadow: `8px 8px 0 ${PINK}` }, 'おすすめ'),
+            h('div', { display: 'flex', fontSize: 178, lineHeight: 0.99, letterSpacing: 178 * 0.02, color: INK, textShadow: `8px 8px 0 ${PINK}` }, 'トーク診断'),
+            h('img', { position: 'absolute', right: -40, top: -22, width: 56, height: 56 }, undefined, {
+              src: svgUri(
+                `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><path d="M8 34 L20 28 M18 14 L26 22 M34 6 L34 18" stroke="${PINK}" stroke-width="6" stroke-linecap="round"/></svg>`,
+              ),
+              width: 56,
+              height: 56,
+            }),
+          ]),
+        ],
+      ),
+
+      // 下の帯
+      h(
+        'div',
+        {
+          position: 'absolute',
+          left: 0,
+          top: AREA_H,
+          width: W,
+          height: H - AREA_H,
+          boxSizing: 'border-box',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '0 48px',
+          background: '#4b3689',
+          borderTop: `6px solid ${INK}`,
+          fontSize: 34,
+          letterSpacing: 34 * 0.04,
+          color: '#ffffff',
+        },
+        yn.ogp.top_catch,
+      ),
+    ],
+  );
+
+  const svg = await satori(tree as never, {
+    width: W,
+    height: H,
+    fonts: [
+      { name: 'MPLUSRounded', data: fontRounded, weight: 900, style: 'normal' },
+      { name: 'NotoSansJP', data: font, weight: 700, style: 'normal' },
+    ],
+  });
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}

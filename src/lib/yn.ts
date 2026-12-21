@@ -78,7 +78,7 @@ export interface YnConfig {
     retry_button: string;
     try_button: string;
   };
-  ogp: { heading: string };
+  ogp: { heading: string; top_catch: string };
   /** 結果ページで 5回に1回くらい出すチケットのお知らせ（components/yn/TicketDialog.astro） */
   ticket_dialog: {
     title: string;
