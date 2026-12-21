@@ -25,10 +25,37 @@ const titleParts =
 const logo = slot('hero-logo');
 const timetableHref = await resolveTimetableHref();
 const peatix = site.tickets.peatix_url;
+/** Googleカレンダーの予定作成画面へのリンク（タップすると日時・場所が入った状態で開く） */
+const calendarHref = (() => {
+  if (!d?.links.calendar || !d.calendar) return undefined;
+  const day = site.event.date_iso.replaceAll('-', '');
+  const time = (hm: string) => `${hm.replace(':', '')}00`;
+  const q = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: site.event.name,
+    dates: `${day}T${time(d.calendar.start)}/${day}T${time(d.calendar.end)}`,
+    ctz: 'Asia/Tokyo',
+    location: `${site.venue.name} ${site.venue.address}`,
+    details: site.url ?? '',
+  });
+  return `https://calendar.google.com/calendar/render?${q}`;
+})();
+/** リンクの頭に付けるアイコン（24x24 の線画。色は文字色に合わせる） */
+const ICONS = {
+  // 時計
+  timetable: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  // 掲示板に貼ったポスター
+  poster: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M12 2v3M8 10h8M8 14h8M8 18h5"/>',
+  // チケット（両側に切り欠き、もぎり線）
+  ticket: '<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M15 7v2M15 11v2M15 15v2"/>',
+  // カレンダー
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+} as const;
 const links = [
-  { label: d.links.timetable, href: timetableHref, external: isExternal(timetableHref) },
-  { label: d.links.poster_session, href: '/poster-session/', external: false },
-  { label: d.links.tickets, href: peatix, external: true },
+  { label: d.links.timetable, href: timetableHref, external: isExternal(timetableHref), icon: ICONS.timetable },
+  { label: d.links.poster_session, href: '/poster-session/', external: false, icon: ICONS.poster },
+  { label: d.links.tickets, href: peatix, external: true, icon: ICONS.ticket },
+  ...(calendarHref && d.links.calendar ? [{ label: d.links.calendar, href: calendarHref, external: true, icon: ICONS.calendar }] : []),
 ];
 ---
 
@@ -57,8 +84,21 @@ const links = [
         {links.map((l) => (
           <li>
             <a href={l.href} {...(l.external ? linkAttrs(l.href) : {})} data-ticket-action="link">
-              {l.label}
-              {l.external && <span aria-hidden="true">↗</span>}
+              <svg
+                class="tdlg__link-icon"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                set:html={l.icon}
+              />
+              <span class="tdlg__link-label">{l.label}</span>
+              {l.external && <span class="tdlg__link-ext" aria-hidden="true">↗</span>}
             </a>
           </li>
         ))}
@@ -156,7 +196,7 @@ const links = [
     width: min(100% - 32px, 480px);
     max-height: calc(100% - 32px);
     margin: auto;
-    padding: 28px clamp(20px, 5vw, 36px) 28px;
+    padding: 28px clamp(16px, 5vw, 36px) 28px;
     overflow: auto;
     border: 4px solid var(--yn-ink);
     border-radius: 24px;
@@ -237,32 +277,75 @@ const links = [
   }
 
   /* リンクは控えめに、小さな文字リンクを横に並べる */
+  /* 2x2 に並べる。列の幅は中身に合わせ、全体を中央に置く（各列の中は左揃えでアイコンの位置をそろえる） */
   .tdlg__links {
     margin: 14px 0 0;
     padding: 0;
     list-style: none;
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
     justify-content: center;
-    gap: 4px 18px;
+    gap: 6px 20px;
     font-size: 14px;
+    text-align: left;
   }
 
   .tdlg__links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-weight: 700;
     color: var(--yn-purple-deep);
+    white-space: nowrap;
+  }
+
+  /* 下線は文字の部分だけに引く */
+  .tdlg__link-label {
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
+  }
+
+  .tdlg__link-icon {
+    flex: none;
   }
 
   .tdlg__links a:hover {
     color: var(--c-pink);
   }
 
-  .tdlg__links span {
-    margin-left: 2px;
+  .tdlg__link-ext {
+    margin-left: -2px;
     font-size: 12px;
+  }
+
+  /* 狭い画面では、2列が収まるように文字とすき間を詰める */
+  @media (max-width: 400px) {
+    .tdlg__links {
+      gap: 6px 12px;
+      font-size: 13px;
+    }
+
+    .tdlg__links a {
+      gap: 3px;
+    }
+
+    .tdlg__link-icon {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  @media (max-width: 345px) {
+    .tdlg {
+      width: calc(100% - 20px);
+      max-width: none; /* ブラウザ標準の dialog の max-width（左右 1em ほど空ける）を外す */
+    }
+
+    .tdlg__links {
+      gap: 6px 10px;
+      font-size: 12px;
+    }
   }
 
   .tdlg__question {

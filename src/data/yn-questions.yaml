@@ -105,7 +105,12 @@ ticket_dialog:
   links:
     timetable: "タイムテーブル"
     poster_session: "ポスターセッション"
-    tickets: "チケット販売ページ（Peatix）"
+    tickets: "チケット購入"
+    calendar: "カレンダー"
+  # 「カレンダー」のリンク（Googleカレンダーの予定作成画面）で入れる予定の時間（日付は site.yaml の event.date_iso、日本時間）
+  calendar:
+    start: "09:30"
+    end: "18:30"
   question: "チケットはもう買いましたか？"
   not_yet_button: "まだです"
   bought_button: "買いました"
