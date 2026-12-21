@@ -83,7 +83,9 @@ export interface YnConfig {
   ticket_dialog: {
     title: string;
     title_emphasis?: string;
-    links: { timetable: string; poster_session: string; tickets: string };
+    links: { timetable: string; poster_session: string; tickets: string; calendar?: string };
+    /** Googleカレンダーに入れる予定の開始・終了（"HH:MM"、日本時間） */
+    calendar?: { start: string; end: string };
     question: string;
     not_yet_button: string;
     bought_button: string;

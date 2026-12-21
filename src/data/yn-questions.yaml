@@ -96,7 +96,7 @@ result:
   # シェアされたリンクから来た人向けのボタン
   try_button: "あなたも診断してみる"
 
-# 結果ページで 5回に1回くらい出すチケットのお知らせ。「買いました」を選んだ人には1週間出さない
+# 結果ページで 5回に1回くらい出すチケットのお知らせ。「買いました」を選んだ人には2日間出さない
 #   「まだです」は Peatix（site.yaml の tickets.peatix_url）を開く
 ticket_dialog:
   title: "PHPカンファレンス関西2026は2027年1月16日（土）開催!!"
@@ -105,7 +105,12 @@ ticket_dialog:
   links:
     timetable: "タイムテーブル"
     poster_session: "ポスターセッション"
-    tickets: "チケット販売ページ（Peatix）"
+    tickets: "チケット購入"
+    calendar: "カレンダー"
+  # 「カレンダー」のリンク（Googleカレンダーの予定作成画面）で入れる予定の時間（日付は site.yaml の event.date_iso、日本時間）
+  calendar:
+    start: "09:30"
+    end: "18:30"
   question: "チケットはもう買いましたか？"
   not_yet_button: "まだです"
   bought_button: "買いました"
