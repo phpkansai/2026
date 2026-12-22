@@ -1,0 +1,574 @@
+---
+/**
+ * おすすめトーク診断の結果ページ（/yn/result/<UUID>/）。結果に出せるトーク・LT・ポスターすべてについて生成する。
+ *   - OGP 画像は /images/yn-questions/<UUID>.png（ビルド時に自動生成。src/pages/images/yn-questions/[uuid].png.ts）
+ *   - シェアするのはこのページの URL（クエリ無し）。シェアされたリンクから来た人にも同じページを見せる
+ *   - 診断から来たとき（?lt=&poster= 付き）は「あなたにおすすめなのは…」とシェアボタン・「もう一度診断する」（同じ設定で /yn/ へ）
+ *     クエリ無し（シェアされたリンクから来た人）は見出しを変え、「あなたも診断してみる」を出す
+ *   - 診断から来たときは結果を焦らして見せる（見出し → 1.5秒ためてカード → シェアなどのボタン。スタイルの html.yn-reveal）
+ *   - 5回に1回くらい、チケットのお知らせのダイアログを出す（components/yn/TicketDialog.astro）
+ *   - GTM（dataLayer）に yn_share（method, talk_uuid）/ yn_restart を送る
+ */
+import Base from '../../../layouts/Base.astro';
+import YnDecor from '../../../components/yn/YnDecor.astro';
+import TicketDialog from '../../../components/yn/TicketDialog.astro';
+import '../../../styles/yn.css';
+import { site } from '../../../lib/data';
+import { slot } from '../../../lib/slots';
+import { categoryLabel, loadYnTalks, yn, type YnTalk } from '../../../lib/yn';
+
+export async function getStaticPaths() {
+  const talks = await loadYnTalks();
+  return talks.map((talk) => ({ params: { uuid: talk.uuid }, props: { talk } }));
+}
+
+const { talk } = Astro.props as { talk: YnTalk };
+const r = yn.result;
+const mascot = slot('footer-mascot');
+const base = site.url.replace(/\/$/, '');
+const pageUrl = `${base}/yn/result/${talk.uuid}/`;
+
+/** X の文字数の数え方（おおよそ）：URL は23文字、半角英数・一部の記号は1文字、それ以外（全角・絵文字）は2文字 */
+const xLength = (text: string) =>
+  [...text.replace(/https?:\/\/\S+/g, 'x'.repeat(23))].reduce((n, c) => {
+    const cp = c.codePointAt(0) ?? 0;
+    const narrow = cp <= 0x10ff || (cp >= 0x2000 && cp <= 0x200d) || (cp >= 0x2010 && cp <= 0x201f) || (cp >= 0x2032 && cp <= 0x2037);
+    return n + (narrow ? 1 : 2);
+  }, 0);
+const fillShare = (title: string) =>
+  r.share_text.replaceAll('{title}', title).replaceAll('{speaker}', talk.speaker.name).replaceAll('{url}', pageUrl);
+/** 本文（URL 込み）。X の上限を超えるときだけタイトルを末尾から省略する */
+let shareText = fillShare(talk.title);
+for (let n = [...talk.title].length - 1; xLength(shareText) > 280 && n > 10; n--) {
+  shareText = fillShare(`${[...talk.title].slice(0, n).join('')}…`);
+}
+const share = {
+  // URL は本文の中に入れている（url パラメータを使うと X が本文の末尾に付け足すため、位置を決められない）
+  x: `https://x.com/intent/post?text=${encodeURIComponent(shareText)}`,
+  facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}`,
+  line: `https://line.me/R/msg/text/?${encodeURIComponent(shareText)}`,
+};
+const copyText = shareText;
+
+const meta =
+  talk.category === 'poster'
+    ? [site.poster_session.time_label, site.poster_session.venue]
+    : [talk.timeLabel, talk.track].filter(Boolean);
+const initial = talk.speaker.name.trim().charAt(0);
+const description = `${yn.title}であなたにおすすめのトークは「${talk.title}」でした。${yn.description}`;
+---
+
+<Base title={yn.title} subpage description={description} ogImage={`/images/yn-questions/${talk.uuid}.png`}>
+  <section class="section section--pink yn-scope res-section">
+    <YnDecor />
+    <div class="container--narrow">
+      {
+        /* 診断から来たとき（?lt= / ?poster= 付き）は結果を焦らして見せる。中身が描かれる前にクラスを付けるので、ここで同期的に実行する */
+      }
+      <script is:inline>
+        if (/[?&](lt|poster)=/.test(location.search)) document.documentElement.classList.add('yn-reveal');
+      </script>
+      <div class="res" data-yn-result data-uuid={talk.uuid}>
+        <p class="yn-heading res__heading">
+          <span data-own hidden>{r.heading}</span>
+          <span data-shared>{r.heading_shared}</span>
+        </p>
+
+        <article class="yn-card res__card">
+          {/* 角の飾り（ロゴのキラキラ） */}
+          <svg class="res__spark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z" fill="#ffd23f" stroke="#2b2538" stroke-width="1.6" stroke-linejoin="round"></path>
+          </svg>
+          <p class="res__badges">
+            <span class={`res__badge res__badge--${talk.category}`}>{categoryLabel[talk.category]}</span>
+            {meta.map((m) => <span class="res__meta">{m}</span>)}
+          </p>
+          <h1 class="res__title">{talk.title}</h1>
+          <div class="res__speaker">
+            {
+              talk.speaker.avatar_url ? (
+                <img src={talk.speaker.avatar_url} alt="" width="56" height="56" loading="lazy" decoding="async" />
+              ) : (
+                <span class="res__initial" aria-hidden="true">
+                  {initial}
+                </span>
+              )
+            }
+            <div>
+              <p class="res__speaker-name">{talk.speaker.name}</p>
+              {
+                talk.speaker.twitter && (
+                  <a href={`https://x.com/${talk.speaker.twitter}`} target="_blank" rel="noopener noreferrer">
+                    @{talk.speaker.twitter}
+                  </a>
+                )
+              }
+            </div>
+          </div>
+          <div class="res__links">
+            {/* サイト内の詳細（トーク・LT はタイムテーブルの詳細モーダル、ポスターはポスター紹介ページの詳細モーダル） */}
+            <a class="yn-btn yn-btn--sub yn-btn--sm" href={talk.siteUrl}>{r.detail_button}</a>
+            {mascot && <img class="res__mascot" src={mascot} alt="" width="341" height="175" />}
+          </div>
+        </article>
+
+        <div class="res__share" data-own hidden>
+          {/* 2024年版と同じく、メインのボタンで X に投稿し、▼ のメニューから他の方法を選ぶ */}
+          <div class="share" data-share-root>
+            <a class="share__main" href={share.x} target="_blank" rel="noopener noreferrer" data-share="x">
+              <span class="share__x" aria-hidden="true">𝕏</span>
+              {r.share_button}
+            </a>
+            <button
+              class="share__toggle"
+              type="button"
+              aria-label={r.share_more_label}
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="share-menu"
+              data-share-toggle
+            >
+              <span aria-hidden="true">▼</span>
+            </button>
+            <ul class="share__menu" id="share-menu" hidden data-share-menu>
+              <li>
+                <a href={share.facebook} target="_blank" rel="noopener noreferrer" data-share="facebook">
+                  <span class="share__icon share__icon--facebook" aria-hidden="true">f</span>Facebook
+                </a>
+              </li>
+              <li>
+                <a href={share.line} target="_blank" rel="noopener noreferrer" data-share="line">
+                  <span class="share__icon share__icon--line" aria-hidden="true">L</span>LINE
+                </a>
+              </li>
+              <li>
+                <button type="button" data-share="copy" data-copy={copyText} data-copied-label={r.copied}>
+                  <span class="share__icon share__icon--copy" aria-hidden="true">⧉</span>{r.copy_button}
+                </button>
+              </li>
+            </ul>
+          </div>
+          <p class="res__copied" role="status" aria-live="polite" data-copied></p>
+        </div>
+
+        <p class="res__actions">
+          <a class="yn-btn" href="/yn/" data-retry>
+            <span data-own hidden>{r.retry_button}</span>
+            <span data-shared>{r.try_button}</span>
+          </a>
+        </p>
+
+        <p class="res__disclaimer">{yn.disclaimer}</p>
+      </div>
+    </div>
+  </section>
+  <TicketDialog />
+</Base>
+
+<script>
+  (function () {
+    var root = document.querySelector('[data-yn-result]');
+    if (!root) return;
+    var uuid = root.getAttribute('data-uuid');
+    var params = new URLSearchParams(location.search);
+    // 診断から来たとき（?lt=&poster= 付き）だけ、自分の結果としての表示にする
+    var own = params.has('lt') || params.has('poster');
+    root.querySelectorAll('[data-own]').forEach(function (el) {
+      el.hidden = !own;
+    });
+    root.querySelectorAll('[data-shared]').forEach(function (el) {
+      el.hidden = own;
+    });
+
+    var push = function (data) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push(data);
+    };
+
+    var retry = root.querySelector('[data-retry]');
+    if (retry && own) {
+      var q = new URLSearchParams({ lt: params.get('lt') === '0' ? '0' : '1', poster: params.get('poster') === '0' ? '0' : '1' });
+      retry.setAttribute('href', '/yn/?' + q.toString());
+    }
+    retry &&
+      retry.addEventListener('click', function () {
+        push({ event: 'yn_restart', from: own ? 'result' : 'shared_result', talk_uuid: uuid });
+      });
+
+    // ▼ のメニュー（外側のクリック・Esc・項目の選択で閉じる）
+    var toggle = root.querySelector('[data-share-toggle]');
+    var menu = root.querySelector('[data-share-menu]');
+    var setMenu = function (open) {
+      if (!toggle || !menu) return;
+      menu.hidden = !open;
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    toggle &&
+      toggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setMenu(menu.hidden);
+      });
+    document.addEventListener('click', function (e) {
+      if (menu && !menu.hidden && !menu.contains(e.target)) setMenu(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && menu && !menu.hidden) {
+        setMenu(false);
+        toggle.focus();
+      }
+    });
+
+    var copied = root.querySelector('[data-copied]');
+    var timer;
+    root.querySelectorAll('[data-share]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var method = el.getAttribute('data-share');
+        push({ event: 'yn_share', method: method, talk_uuid: uuid });
+        setMenu(false);
+        var text = el.getAttribute('data-copy');
+        if (text === null || !navigator.clipboard) return;
+        navigator.clipboard.writeText(text).then(function () {
+          if (!copied) return;
+          copied.textContent = el.getAttribute('data-copied-label') || '';
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            copied.textContent = '';
+          }, 3000);
+        });
+      });
+    });
+  })();
+</script>
+
+<style>
+  /* シェアボタンまでをファーストビューに収めるため、このページは上の余白とカードの余白を詰める */
+  .res-section {
+    padding-top: clamp(24px, 4vw, 48px);
+  }
+
+  .res__heading {
+    margin: 0 0 16px;
+    text-align: center;
+    font-size: clamp(22px, 3.4vw, 30px);
+    transform: rotate(-2deg);
+  }
+
+  .res__card {
+    padding: clamp(20px, 4vw, 36px) clamp(20px, 4vw, 44px);
+  }
+
+  .res__spark {
+    position: absolute;
+    top: -20px;
+    right: -14px;
+    width: 40px;
+    height: 40px;
+    transform: rotate(12deg);
+  }
+
+  .res__badges {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--c-text-muted);
+  }
+
+  /* 種別の札：トークはピンク、LT は紫、ポスターは黄色（OGP 画像と同じ） */
+  .res__badge {
+    padding: 2px 14px;
+    border: 3px solid var(--yn-ink);
+    border-radius: 999px;
+    box-shadow: 2px 2px 0 var(--yn-ink);
+    font-family: var(--font-head);
+    font-weight: 900;
+    color: var(--c-white);
+    background: var(--c-pink);
+    transform: rotate(-3deg);
+  }
+
+  .res__badge--lt {
+    background: var(--c-purple);
+  }
+
+  .res__badge--poster {
+    color: var(--yn-ink);
+    background: var(--yn-yellow);
+  }
+
+  .res__title {
+    margin: 14px 0 0;
+    font-family: var(--font-head);
+    font-weight: 900;
+    font-size: clamp(19px, 3vw, 26px);
+    line-height: 1.5;
+    color: var(--yn-ink);
+  }
+
+  .res__speaker {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .res__speaker img,
+  .res__initial {
+    width: 56px;
+    height: 56px;
+    border: 3px solid var(--yn-ink);
+    border-radius: 50%;
+    flex: none;
+    object-fit: cover;
+  }
+
+  .res__initial {
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--c-white);
+    background: var(--c-purple);
+  }
+
+  .res__speaker-name {
+    margin: 0;
+    font-family: var(--font-head);
+    font-weight: 800;
+  }
+
+  .res__speaker a {
+    font-size: 14px;
+    color: var(--yn-purple-deep);
+  }
+
+  .res__links {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* マスコットは控えめに、詳細ボタンと同じ行の右端に小さく */
+  .res__mascot {
+    margin-left: auto;
+    width: 72px;
+    height: auto;
+    pointer-events: none;
+  }
+
+  /*
+   * シェアの ▼ メニューを、下の「もう一度診断する」より手前に出す。
+   * 結果発表のフェードイン（opacity / translate のアニメーション）で各ブロックが重なりの単位（スタッキングコンテキスト）になり、
+   * メニューの z-index がこのブロックの中に閉じるため、ブロックごと前に出す
+   */
+  .res__share {
+    position: relative;
+    z-index: 2;
+    margin-top: 24px;
+    text-align: center;
+  }
+
+  /* X で投稿するメインのボタンと、▼ で開くメニュー（2024年版と同じ形）。縁取りとピンクの影で元気に */
+  .share {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+    border: 4px solid var(--yn-ink);
+    border-radius: 999px;
+    box-shadow: 5px 5px 0 var(--c-pink);
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
+  }
+
+  .share:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 7px 7px 0 var(--c-pink);
+  }
+
+  .share:active {
+    transform: translate(4px, 4px);
+    box-shadow: 1px 1px 0 var(--c-pink);
+  }
+
+  .share__main,
+  .share__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 54px;
+    border: 0;
+    font-family: var(--font-head);
+    font-weight: 900;
+    color: var(--c-white);
+    background: #000000;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .share__main {
+    gap: 10px;
+    padding: 8px 22px 8px 26px;
+    border-radius: 999px 0 0 999px;
+    font-size: 17px;
+    letter-spacing: 0.04em;
+  }
+
+  .share__x {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .share__toggle {
+    width: 50px;
+    border-left: 2px solid rgba(255, 255, 255, 0.4);
+    border-radius: 0 999px 999px 0;
+    font-size: 12px;
+  }
+
+  .share__main:hover,
+  .share__toggle:hover,
+  .share__toggle[aria-expanded='true'] {
+    color: var(--c-white);
+    background: #2b2538;
+  }
+
+  .share__menu {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: -4px;
+    z-index: 10;
+    min-width: 240px;
+    margin: 0;
+    padding: 6px 0;
+    list-style: none;
+    text-align: left;
+    background: var(--c-white);
+    border: 3px solid var(--yn-ink);
+    border-radius: 16px;
+    box-shadow: 5px 5px 0 var(--yn-ink);
+  }
+
+  .share__menu a,
+  .share__menu button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 18px;
+    border: 0;
+    background: none;
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--yn-ink);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .share__menu a:hover,
+  .share__menu button:hover {
+    background: var(--c-bg-lavender);
+  }
+
+  .share__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border: 2px solid var(--yn-ink);
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--c-white);
+  }
+
+  .share__icon--facebook {
+    background: #1877f2;
+  }
+
+  .share__icon--line {
+    background: #06c755;
+    font-size: 13px;
+  }
+
+  .share__icon--copy {
+    color: var(--yn-ink);
+    background: var(--yn-yellow);
+  }
+
+  .res__copied {
+    min-height: 1.8em;
+    margin: 8px 0 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--yn-purple-deep);
+  }
+
+  .res__actions {
+    margin: 24px 0 0;
+    text-align: center;
+  }
+
+  .res__disclaimer {
+    margin-top: 32px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--c-text-muted);
+  }
+
+  /*
+   * 結果発表の演出（診断から来たときだけ。html.yn-reveal）
+   *   0s     「あなたにおすすめなのは…」を 0.5 秒でフェードイン
+   *   2.0s   1.5 秒ためてから、トークのカードを弾むようにフェードイン
+   *   2.9s   シェアボタン・「もう一度診断する」・注意書きをフェードイン
+   */
+  :global(html.yn-reveal) .res__heading {
+    animation: res-fade 0.5s ease-out both;
+  }
+
+  :global(html.yn-reveal) .res__card {
+    animation: res-card 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 2s both;
+  }
+
+  :global(html.yn-reveal) .res__share,
+  :global(html.yn-reveal) .res__actions,
+  :global(html.yn-reveal) .res__disclaimer {
+    animation: res-fade 0.5s ease-out 2.9s both;
+  }
+
+  @keyframes res-fade {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  @keyframes res-card {
+    from {
+      opacity: 0;
+      scale: 0.85;
+      translate: 0 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .share {
+      transition: none;
+    }
+
+    /* 動きを減らす設定のときは、待たずにすべて表示する */
+    :global(html.yn-reveal) .res__heading,
+    :global(html.yn-reveal) .res__card,
+    :global(html.yn-reveal) .res__share,
+    :global(html.yn-reveal) .res__actions,
+    :global(html.yn-reveal) .res__disclaimer {
+      animation: none;
+    }
+  }
+</style>

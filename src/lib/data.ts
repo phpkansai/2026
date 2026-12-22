@@ -129,6 +129,8 @@ export interface SiteConfig {
     button: string;
     sale_notice?: string;
     sticker_deadline_label: string;
+    /** 延長前の期限。あれば取り消し線付きで併記する */
+    sticker_deadline_old_label?: string;
     regular: { title: string; price: string };
     invite: {
       title: string;
@@ -144,6 +146,8 @@ export interface SiteConfig {
       page: string;
       link_label: string;
       deadline_label: string;
+      /** 延長前の期限。あれば取り消し線付きで併記する */
+      deadline_old_label?: string;
       /** 空のあいだはフォームボタンを「準備中」にする */
       form_url: string;
       form_button: string;
@@ -241,11 +245,88 @@ export interface StaffConfig {
   hide: string[];
 }
 
+/** lunch-session.yaml（招待ランチセッション特設ページ /lunch-session/ の文言） */
+export interface LunchSessionSpeaker {
+  /** 画像ファイル名（src/assets/lunch-session/<key>.png など） */
+  key: string;
+  name: string;
+  /** ヒーローの顔写真の下に出す短い肩書き */
+  short_role: string;
+  /** 登壇者カードのラベル */
+  role: string;
+  /** 名前の下に出す一言（この人から何が聞けるか） */
+  catch?: string;
+  /** X のプロフィールURL */
+  x?: string;
+  /** 参加形態の補足（例: "オンライン参加"）。ヒーローと登壇者カードにバッジで出す。会場に来る人は書かない */
+  attendance?: string;
+  /** ローカル画像が無いときに使う画像URL */
+  image?: string;
+}
+
+export interface LunchSessionConfig {
+  title: string;
+  description: string;
+  cta: {
+    button: string;
+    button_short: string;
+    /** {price} は tickets.regular.price に置き換える */
+    note: string;
+  };
+  hero: {
+    eyebrow: string;
+    /** \n で改行 */
+    title: string;
+    lead: string[];
+    facts: string[];
+  };
+  speakers: {
+    label: string;
+    title: string;
+    lead?: string;
+    items: LunchSessionSpeaker[];
+    closing?: string;
+  };
+  topics: {
+    label: string;
+    title: string;
+    items: { title: string; body: string }[];
+  };
+  background: {
+    label: string;
+    title: string;
+    steps: { title: string; body: string }[];
+    closing: string[];
+  };
+  audience: {
+    label: string;
+    title: string;
+    items: string[];
+  };
+  info: {
+    label: string;
+    title: string;
+    format_label: string;
+    format: string;
+    time_label: string;
+    time: string;
+    /** お弁当（別売り）の案内。空なら行ごと出さない */
+    bento_label?: string;
+    bento?: string;
+    body: string[];
+    /** 空なら出さない */
+    notice?: string;
+    /** お誘いチケットへの誘導。空なら出さない */
+    invite_note?: string;
+  };
+}
+
 export const site = loadYaml<SiteConfig>('site.yaml');
 export const sponsors = loadYaml<SponsorEntry[]>('sponsors.yaml') ?? [];
 export const localNews = loadYaml<LocalNews[]>('news.yaml') ?? [];
 export const staffConfig = loadYaml<StaffConfig>('staff.yaml');
 export const localTimetable = loadYaml<LocalTimetableItem[]>('timetable.yaml') ?? [];
+export const lunchSession = loadYaml<LunchSessionConfig>('lunch-session.yaml');
 
 /**
  * posters.yaml の1件。fortee からポスターセッションの採択一覧が取れないときの控え（lib/posters.ts）。
