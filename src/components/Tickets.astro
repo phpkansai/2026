@@ -3,13 +3,16 @@
  * チケット（会場アクセスの下）。内容は site.yaml の tickets。
  * タイトル下に PHPerシールの案内（期限と「PHPerシールについて」）、通常チケット / お誘いチケットのカード、Peatix への購入ボタン。
  * tickets.peatix_url が空のあいだは購入ボタンの代わりに tickets.sale_notice（後日公開の注意書き）を出す。
- * 「お誘いチケットとは」「PHPerシールについて」はサイト内の説明ページ（tickets.invite.page / tickets.phper_sticker.page）を別タブで開く。
+ * 「お誘いチケットとは」「PHPerシールについて」はサイト内の説明ページ（tickets.invite.page / tickets.phper_sticker.page）へ同じタブで遷移する。
  */
+import { linkAttrs } from '../lib/links';
 import { site } from '../lib/data';
 import TicketIcon from './icons/TicketIcon.astro';
 import ArrowOutwardIcon from './icons/ArrowOutwardIcon.astro';
 import Cloud from './Cloud.astro';
 const { tickets } = site;
+/** 延長前の期限（空なら取り消し線と「延長しました」は出さない） */
+const oldDeadline = tickets.sticker_deadline_old_label?.trim() || '';
 ---
 
 <section class="section tickets" id="tickets">
@@ -19,9 +22,10 @@ const { tickets } = site;
 
     <div class="tickets__sticker">
       <p class="tickets__note">
-        PHPerシール特典付きチケットは<strong class="tickets__deadline">{tickets.sticker_deadline_label}</strong>まで！
+        {oldDeadline && <span class="tickets__extended">締切を延長しました！</span>}
+        PHPerシール特典付きチケットは{oldDeadline && <del class="tickets__old">{oldDeadline}</del>}<strong class="tickets__deadline">{tickets.sticker_deadline_label}</strong>まで！
       </p>
-      <a class="tickets__link" href={tickets.phper_sticker.page} target="_blank" rel="noopener noreferrer">
+      <a class="tickets__link" href={tickets.phper_sticker.page} {...linkAttrs(tickets.phper_sticker.page)}>
         {tickets.phper_sticker.link_label}
         <span class="tickets__arrow"><ArrowOutwardIcon /></span>
       </a>
@@ -37,7 +41,7 @@ const { tickets } = site;
         <span class="tickets__icon"><TicketIcon name="invite" /></span>
         <h3 class="tickets__name">{tickets.invite.title}</h3>
         <p class="tickets__price">{tickets.invite.price}</p>
-        <a class="tickets__link" href={tickets.invite.page} target="_blank" rel="noopener noreferrer">
+        <a class="tickets__link" href={tickets.invite.page} {...linkAttrs(tickets.invite.page)}>
           {tickets.invite.link_label}
           <span class="tickets__arrow"><ArrowOutwardIcon /></span>
         </a>
@@ -46,7 +50,7 @@ const { tickets } = site;
 
     {
       tickets.peatix_url ? (
-        <a class="btn tickets__btn" href={tickets.peatix_url} target="_blank" rel="noopener noreferrer">
+        <a class="btn tickets__btn" href={tickets.peatix_url} {...linkAttrs(tickets.peatix_url)}>
           {tickets.button}
           <span class="tickets__arrow"><ArrowOutwardIcon /></span>
         </a>
@@ -143,6 +147,29 @@ const { tickets } = site;
     font-size: 1.5em;
     font-weight: 800;
     color: var(--c-pink);
+  }
+
+  /* 延長前の期限（取り消し線）と「締切を延長しました」のラベル */
+  .tickets__old {
+    margin-right: 0.3em;
+    font-size: 1.1em;
+    font-weight: 700;
+    color: var(--c-text-muted);
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+
+  .tickets__extended {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 8px;
+    padding: 2px 14px;
+    border-radius: 999px;
+    background: var(--c-pink);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--c-white);
   }
 
   /* 枠線だけのピンクのボタン（お誘いチケットとは / PHPerシールについて） */

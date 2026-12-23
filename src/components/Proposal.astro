@@ -1,4 +1,5 @@
 ---
+import { linkAttrs } from '../lib/links';
 import { site } from '../lib/data';
 const { proposal, links } = site;
 ---
@@ -7,7 +8,7 @@ const { proposal, links } = site;
   <div class="container--narrow proposal__inner">
     <h2 class="section-title section-title--purple">{proposal.title}</h2>
     <p class="proposal__body">{proposal.body.trim()}</p>
-    <a class="btn btn--lg" href={links.proposal} target="_blank" rel="noopener noreferrer">
+    <a class="btn btn--lg" href={links.proposal} {...linkAttrs(links.proposal)}>
       {proposal.button_label}
     </a>
   </div>

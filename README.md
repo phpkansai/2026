@@ -30,13 +30,15 @@ npm run preview  # dist/ の内容を確認
 | `/coc/` | 行動規範・プライバシーポリシー |
 | `/proposal_countdown/` | プロポーザル募集締切カウントダウン。応募数・新着3件をブラウザから fortee API で10秒ごとに更新。締切・本文は `site.yaml` の `proposal_countdown`。OGP画像は残り日数に応じて `public/images/ogp-countdown/<残り日数>.png` に切り替わる（ビルド時の日付で決まるため毎日自動再ビルド） |
 | `/timetable/` | タイムテーブル。fortee にデータが入ると自動で表示される（空の間は「準備中」）。`timetable.mode: internal` のときは `src/data/timetable.yaml` を優先 |
+| `/poster-session/` | ポスターセッションの紹介。掲示板に貼ったポスター風のカードを並べ、クリックで概要モーダル（URL は `#poster-<uuid>` で共有可）。fortee の採択済みプロポーザルのうちタイムテーブルの枠を持たないものが自動で載る（取れないときは `src/data/posters.yaml`）。文言は `site.yaml` の `poster_session`。タイムテーブルの「ポスターセッション」の枠（`timetable.yaml` の `url: "/poster-session/"`）からリンク |
+| `/yn/` | おすすめトーク診断。Yes / No で答えるとトーク・LT・ポスターを1件おすすめする。スタート画面で「LTを含める」「ポスターセッションを含める」を選べ、組み合わせごとの分岐の木（4本）を `src/data/yn-questions.yaml` に書く。結果ページは `/yn/result/<UUID>/`、OGP画像 `/images/yn-questions/<UUID>.png` はビルド時に自動生成（satori + 同梱フォント `src/assets/fonts/`）。GTM に `yn_start` / `yn_answer` / `yn_back` / `yn_result` / `yn_share` / `yn_restart` を送る。導線（ナビ・リンク集）は無し |
 | `/tweet/` | 実況ページ。トラックごとに「いま」のトークを出し、ボタン1つでハッシュタグ・トーク名入りの X 投稿画面を開く（実況 / 質問 / 感想。質問と感想だけ登壇者メンション付き）。会場の QR は `/go/tweet-a/` など（`?track=a` でそのトラックを最上部に固定）。`?now=10:45` でその時刻の表示を確認できる。文言は `site.yaml` の `tweet`、ナビのリンクは `sections.tweet`。末尾の「登壇者の方へ」は `/tweet/#speakers` |
 
 ### トップページのセクション（上から順）
 
 | セクション | コンポーネント | 表示切替 | 内容・データ元 |
 |---|---|---|---|
-| ヒーロー | `Hero.astro` | 常時 | ロゴ・日付画像（`public/images/`）、ボタン2つ（`cta.primary` = ピンク塗り、`cta.secondary` = 白抜き・省略可）。ナビ末尾のリンクは `cta.primary` と同じ |
+| ヒーロー | `Hero.astro` | 常時 | ロゴ・日付画像（`public/images/`）、ボタン（`cta.primary` = ピンク塗り、`cta.secondary` = 白抜き・省略可・複数なら横並び）。ナビ末尾のリンクは `cta.primary` と同じ |
 | NEWS | `News.astro` | `sections.news` | fortee の NEWS ＋ `news.yaml` を日付順に表示 |
 | 開催概要（実行委員長の挨拶） | `Message.astro` | 常時 | `message.*`。ナビの「開催概要」はここに飛ぶ |
 | 参加資格・会場 | `Overview.astro` | 常時（会場カードは `overview.show_venue_card`） | `overview.eligibility`、`venue.*`（Googleマップ埋め込み） |
@@ -104,7 +106,18 @@ sections:
   speakers: true             # スピーカー
   individual_sponsors: true  # 個人スポンサー
   staff: true                # スタッフ
-  timetable: false           # ナビの「タイムテーブル」リンク
+```
+
+### ヘッダーのメニューを変える
+
+`src/data/site.yaml` の `nav` で、メニューに出すリンクを選びます。「開催概要」「行動規範」と末尾のボタン（`cta.primary`）は常に出ます。
+セクション自体を `sections` で非表示にしていると、`nav` が true でも出ません。
+
+```yaml
+nav:
+  timetable: true            # タイムテーブル（飛び先は timetable.mode で決まる）
+  sponsors: false            # スポンサー
+  staff: false               # スタッフ
 ```
 
 ### タイムテーブルの空き枠の見た目を確認する（開発サーバーのみ）
@@ -131,7 +144,16 @@ sections:
 ```
 
 募集を締め切ったら `status: closed` にして、`button` / `url` を「見る」用（応募一覧やリクエスト一覧）に差し替えます。
-open のカードが1つも無いときは見出しが `recruit.title_closed`（「募集情報」）になります。参考情報も不要になったら `sections.recruit` を false にします。
+open のカードが1つも無いときは見出しが `recruit.title_closed`（お礼の文言）になり、その下に `recruit.lead_closed` が出ます。参考情報も不要になったら `sections.recruit` を false にします。
+
+### ポスターセッションの紹介ページ
+
+`/poster-session/` に載るポスターは、fortee の採択済みプロポーザルのうち**タイムテーブルの枠を持たないもの**を自動で集めています（トークは必ず枠を持つので、残りがポスター）。
+ポスターを fortee で採択・取り消しすれば再ビルドで反映されます。掲載順は fortee の応募順で、番号（01, 02, …）もその順です。
+
+- ページ上部の文言・会場・時間は `site.yaml` の `poster_session`
+- fortee から1件も取れないときの控えが `src/data/posters.yaml`（フィールドは `timetable.yaml` と同じ）。普段は編集不要
+- タイムテーブルの「ポスターセッション」の枠から飛ぶリンクは `timetable.yaml` のその枠の `url: "/poster-session/"`。サイト内の URL（`/` 始まり）は概要モーダルで「紹介ページを見る」として同じタブで開きます
 
 ### スポンサーを追加・削除する
 
@@ -162,7 +184,7 @@ fortee でプロポーザルを**採択**すると、再ビルド時に自動で
 ### スタッフを追加・削除する
 
 **fortee のスタッフ管理画面で登録・削除**すれば、再ビルド時に自動で反映されます（名前・リンク・アバターは fortee のもの）。
-fortee のグループ名（コアスタッフ / 当日スタッフ …）がそのまま小見出しになり、並び順は `staff.yaml` の `role_order` です。0人のグループ（まだ登録のない当日スタッフなど）は小見出しごと出ません。
+fortee のグループ名がそのまま小見出しになり（`staff.yaml` の `rename` で表記を置き換え可能。現在は「コアスタッフ」→「実行委員会」）、並び順は `staff.yaml` の `role_order` です。0人のグループ（まだ登録のない当日スタッフなど）は小見出しごと出ません。
 
 実行委員長・副実行委員長は `staff.yaml` の `leaders` に X のハンドルで指定します。該当する人が fortee のどのグループにいても、先頭に大きく役職バッジ付きで表示されます。
 
@@ -175,6 +197,15 @@ leaders:
 ```
 
 fortee に登録しない人を載せたい場合だけ `extra` に追記します。fortee に同じハンドルか同じ名前の人が登録されると `extra` 側は自動で無視されるので、二重表示にはなりません。
+
+### おすすめトーク診断の質問を変える
+
+`src/data/yn-questions.yaml` の `trees` を編集します（書き方はファイル冒頭のコメント参照）。
+`all`（LT・ポスターとも含める）/ `no_lt` / `no_poster` / `talk_only`（トークのみ）の4本すべてが必要です。
+存在しない質問への参照やループがあるとビルドが止まり、採択済みに無い UUID や木の種別に合わない結果（例: `no_lt` に LT）は警告がビルドログに出ます。
+木ごとに「結果に出ないトークの件数」もビルドログに出ます。
+
+OGP画像の日本語フォントは `src/assets/fonts/NotoSansJP-Bold.subset.otf`（JIS第1〜第4水準のサブセット、SIL Open Font License）です。差し替えは `scripts/subset-ogp-font.py` を参照。
 
 ### お知らせを出す
 
@@ -196,7 +227,7 @@ fortee の NEWS に投稿すれば再ビルドで反映されます。fortee を
 | `overview.show_venue_card` | 会場・アクセスのカード（日時・住所・地図）を出すか |
 | `venue.*` | 会場名・住所・アクセス・Googleマップ埋め込みURL |
 | `proposal.*` | プロポーザルセクションの本文・ボタン |
-| `cta.primary` / `cta.secondary` | ヒーローのボタン（主 / 副）。`href` が `#xxx` ならページ内、`http` なら外部リンク。ナビ末尾は `primary` |
+| `cta.primary` / `cta.secondary` | ヒーローのボタン（主 / 副）。副は1つでもリストでも可。`href` が `#xxx` ならページ内、`/xxx/` ならサイト内の別ページ、`http` なら外部リンク。ナビ末尾は `primary` |
 | `recruit.*` | リンク集。`title_closed` は全部 closed のときの見出し、`closed_label` は受付終了バッジの文言 |
 | `sponsors.*` / `speakers.*` / `individual_sponsors.*` / `staff.*` | 各セクションの見出し・説明文（`description` は1要素1行）。`sponsors` / `staff` は空のときの文言 `empty` も（スピーカー・個人スポンサーは0人なら非表示） |
 | `preview.dummy_data` | 開発サーバーでだけ、サイト内タイムテーブルの空き枠をダミーで埋める |
@@ -244,6 +275,7 @@ fortee 側の更新は **再ビルドするまで反映されません**。そ�
 ## 実装メモ
 
 - Astro のスコープ付きCSSは子コンポーネントの要素には効きません。`Cloud` のような子コンポーネントの位置は `style` 属性か `:global()` で指定しています
+- リンクの開き方は `src/lib/links.ts` の `linkAttrs()` で統一しています。外部リンク（`http` 始まりで自サイト以外）は新しいタブ、ページ内（`#xxx`）・サイト内ページ（`/xxx/`）は同じタブで遷移します。新しくリンクを足すときは `<a href={url} {...linkAttrs(url)}>` と書いてください
 - `Header.astro` はビルド時に fortee のタイムテーブルを見て、ナビの「タイムテーブル」のリンク先（サイト内 / fortee）を自動で切り替えます
 - サイト内タイムテーブルでは、トークの無いトラック（懇親会の会場「アトリウム（1号館）」など）は列を作らず、全トラックにまたがる横長の枠で表示します（トラック名は場所のラベルとして枠内に出ます）。全トラックに同じ時刻・同じタイトルの休憩などがある場合も横長の枠1つにまとめます（`lib/timetable.ts` の `layoutTimetable`）
 - 行動規範をモーダル表示に切り替える場合は `CocContent.astro` をそのまま流用できます

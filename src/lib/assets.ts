@@ -30,3 +30,10 @@ const phperStickerFiles = import.meta.glob<{ default: ImageMetadata }>(
   { eager: true },
 );
 export const phperStickerImages = byBasename(phperStickerFiles);
+
+// ランチセッション特設ページ（/lunch-session/）の登壇者画像。ファイル名は src/assets/lunch-session/README.md 参照
+const lunchSessionFiles = import.meta.glob<{ default: ImageMetadata }>(
+  '/src/assets/lunch-session/*.{png,jpg,jpeg,webp,svg,gif}',
+  { eager: true },
+);
+export const lunchSessionImages = byBasename(lunchSessionFiles);

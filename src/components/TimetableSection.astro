@@ -1,8 +1,9 @@
 ---
 /**
  * トップの「タイムテーブル」セクション（チケットの下）。見出しとボタン1つ。
- * 飛び先は site.yaml の timetable.mode で決まる（fortee か サイト内 /timetable/）。どちらも別タブで開く。
+ * 飛び先は site.yaml の timetable.mode で決まる（fortee か サイト内 /timetable/）。fortee なら別タブ、サイト内なら同じタブで開く（lib/links.ts）。
  */
+import { linkAttrs } from '../lib/links';
 import { site } from '../lib/data';
 import { resolveTimetableHref } from '../lib/fortee';
 import ArrowOutwardIcon from './icons/ArrowOutwardIcon.astro';
@@ -15,7 +16,7 @@ const label = external ? site.timetable.button_external : site.timetable.button_
 <section class="section section--purple timetable-section" id="timetable">
   <div class="container timetable-section__inner">
     <h2 class="section-title section-title--white">{site.timetable.title}</h2>
-    <a class="btn timetable-section__btn" href={href} target="_blank" rel="noopener noreferrer">
+    <a class="btn timetable-section__btn" href={href} {...linkAttrs(href)}>
       {label}
       <span class="timetable-section__arrow">
         <ArrowOutwardIcon />

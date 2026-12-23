@@ -1,15 +1,21 @@
 ---
-import { site } from '../lib/data';
+import { site, type CtaLink } from '../lib/data';
+import { isExternal, linkAttrs } from '../lib/links';
 import { slot } from '../lib/slots';
 import Cloud from './Cloud.astro';
 import ArrowDownwardIcon from './icons/ArrowDownwardIcon.astro';
 import ArrowOutwardIcon from './icons/ArrowOutwardIcon.astro';
 
-// ボタンは site.yaml の cta.primary（ピンク塗り）と cta.secondary（白抜き・省略可）
-const ctas = [
-  { ...site.cta.primary, outline: false },
-  ...(site.cta.secondary ? [{ ...site.cta.secondary, outline: true }] : []),
-].map((cta) => ({ ...cta, external: cta.href.startsWith('http') }));
+// ボタンは site.yaml の cta.primary（ピンク塗り）と cta.secondary（白抜き・省略可。1つでも複数でもよい）
+// href: "#xxx" = ページ内スクロール（下矢印）、"/xxx/" = サイト内の別ページ、"http..." = 外部リンク（新しいタブ。lib/links.ts）
+const decorate = (cta: CtaLink, outline: boolean) => ({
+  ...cta,
+  outline,
+  external: isExternal(cta.href),
+  anchor: cta.href.startsWith('#'),
+});
+const primary = decorate(site.cta.primary, false);
+const secondaries = [site.cta.secondary ?? []].flat().map((cta) => decorate(cta, true));
 
 const logo = slot('hero-logo');
 const dateImg = slot('hero-date');
@@ -77,18 +83,29 @@ const title = logo ? null : slot('hero-title');
     </p>
 
     <div class="hero__ctas">
+      <a
+        class="btn btn--lg hero__cta"
+        href={primary.href}
+        {...linkAttrs(primary.href)}
+      >
+        {primary.label}
+        <span class="hero__cta-arrow">{primary.anchor ? <ArrowDownwardIcon /> : <ArrowOutwardIcon />}</span>
+      </a>
       {
-        ctas.map((cta) => (
-          <a
-            class:list={['btn', 'btn--lg', 'hero__cta', { 'btn--outline': cta.outline }]}
-            href={cta.href}
-            target={cta.external ? '_blank' : undefined}
-            rel={cta.external ? 'noopener noreferrer' : undefined}
-          >
-            {cta.label}
-            <span class="hero__cta-arrow">{cta.external ? <ArrowOutwardIcon /> : <ArrowDownwardIcon />}</span>
-          </a>
-        ))
+        secondaries.length > 0 && (
+          <div class="hero__ctas-row">
+            {secondaries.map((cta) => (
+              <a
+                class="btn btn--lg btn--outline hero__cta hero__cta--sub"
+                href={cta.href}
+                {...linkAttrs(cta.href)}
+              >
+                {cta.label}
+                <span class="hero__cta-arrow">{cta.anchor ? <ArrowDownwardIcon /> : <ArrowOutwardIcon />}</span>
+              </a>
+            ))}
+          </div>
+        )
       }
     </div>
   </div>
@@ -211,6 +228,19 @@ const title = logo ? null : slot('hero-title');
     min-width: min(300px, 100%);
   }
 
+  /* 副ボタン（白抜き）は横並び。入り切らなければ折り返す */
+  .hero__ctas-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 16px;
+    width: 100%;
+  }
+
+  .hero__cta--sub {
+    min-width: min(240px, 100%);
+  }
+
   .hero__cta-arrow {
     display: inline-flex;
     width: 22px;
@@ -222,6 +252,13 @@ const title = logo ? null : slot('hero-title');
       font-size: 15px;
       padding-inline: 24px;
       min-height: 52px;
+    }
+    .hero__ctas-row {
+      flex-direction: column;
+      align-items: center;
+    }
+    .hero__cta--sub {
+      min-width: min(300px, 100%);
     }
     .hero__cta-arrow {
       width: 20px;

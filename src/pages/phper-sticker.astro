@@ -1,19 +1,23 @@
 ---
 /**
- * PHPerシールの説明ページ（/phper-sticker/）。トップのチケットセクションから別タブで開く。
+ * PHPerシールの説明ページ（/phper-sticker/）。トップのチケットセクションから遷移してくる。
  * 初参加の人が「シールとは何か」「自分の画像・名前がどう使われるか」「いつまでに何をするか」を迷わず分かることを最優先に構成。
  * 期限・フォームURL・チケット名は site.yaml の tickets から参照する。
  * 画像は src/assets/phper-sticker/ に決まった名前で置くと表示される（同フォルダの README 参照）。
  */
+import { linkAttrs } from '../lib/links';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import ArrowOutwardIcon from '../components/icons/ArrowOutwardIcon.astro';
 import { site } from '../lib/data';
 import { phperStickerImages } from '../lib/assets';
+import Deadline from '../components/Deadline.astro';
 
 const { tickets, event, links } = site;
 const { phper_sticker: sticker, invite } = tickets;
 const deadline = sticker.deadline_label;
+/** 延長前の期限（空なら取り消し線と「延長しました」の断りは出さない） */
+const oldDeadline = sticker.deadline_old_label?.trim() || '';
 const formUrl = sticker.form_url?.trim() ?? '';
 const hasForm = formUrl.length > 0;
 // 開発サーバーでは、画像がまだ無い場所にグレーの枠を出してファイル名を知らせる
@@ -95,7 +99,8 @@ const peatixHelp = {
 <Base
   title="PHPerシールについて"
   subpage
-  description={`${event.name}では今年もPHPerシールを配布します。希望される方は${deadline}までにチケットの購入と画像投稿フォームへの投稿をお願いします。`}
+  description={`${event.name}では今年もPHPerシールを配布します。${oldDeadline ? `申し込み締切を${oldDeadline}から${deadline}に延長しました。` : ''}希望される方は${deadline}までにチケットの購入と画像投稿フォームへの投稿をお願いします。`}
+  ogImage="/images/ogp-phper-sticker.png"
 >
   <section class="section section--pink">
     <div class="container--narrow">
@@ -105,12 +110,18 @@ const peatixHelp = {
         <div class="prose sticker">
           <p class="sticker__lead">
             {event.name}では、今年も<strong>PHPerシール</strong>を配布します！<br />
-            希望する方は<strong>{deadline}まで</strong>に、チケットの購入と画像投稿フォームへの投稿をお願いします。
+            希望する方は<Deadline label={deadline} old={oldDeadline} suffix="まで" />に、チケットの購入と画像投稿フォームへの投稿をお願いします。
+            {oldDeadline && (
+              <>
+                <br />
+                <span class="sticker__extended">申し込み締切を{deadline}まで延長しました！</span>
+              </>
+            )}
           </p>
           {
             hasForm && (
               <div class="sticker__cta sticker__cta--top">
-                <a class="btn btn--lg" href={formUrl} target="_blank" rel="noopener noreferrer">
+                <a class="btn btn--lg" href={formUrl} {...linkAttrs(formUrl)}>
                   {sticker.form_button}
                   <span class="sticker__arrow">
                     <ArrowOutwardIcon />
@@ -153,7 +164,7 @@ const peatixHelp = {
 
           <h2>申し込みの流れと締切</h2>
           <p>
-            <strong>{deadline}まで</strong>に、次の手続きをすべて済ませてください。
+            <Deadline label={deadline} old={oldDeadline} suffix="まで" />に、次の手続きをすべて済ませてください{oldDeadline && '（締切を延長しました）'}。
           </p>
           <ol class="sticker__steps">
             <li>Peatixでチケットを購入する（譲ってもらう方は、Peatixで受け取り手続きを済ませる）</li>
@@ -229,7 +240,7 @@ const peatixHelp = {
             )
           }
           <p class="sticker__help-link">
-            <a href={peatixHelp.check.url} target="_blank" rel="noopener noreferrer">{peatixHelp.check.label}</a>
+            <a href={peatixHelp.check.url} {...linkAttrs(peatixHelp.check.url)}>{peatixHelp.check.label}</a>
           </p>
 
           <h2 id="invite">お誘いチケットを買った人・譲ってもらった人へ</h2>
@@ -242,7 +253,9 @@ const peatixHelp = {
             <li>
               相手の受け取りが完了してから、自分のチケット番号でフォームに投稿してください。譲渡が終わるまでは、どの番号があなたのチケットになるか確定しないためです。
             </li>
-            <li>相手にも、このページと{deadline}の締切を伝えてください。</li>
+            <li>
+              相手にも、このページと締切（<Deadline label={deadline} old={oldDeadline} />{oldDeadline && 'に延長しました'}）を伝えてください。
+            </li>
           </ul>
           <h3>譲渡が終わったかどうかはこの表示で確認</h3>
           <p>
@@ -264,7 +277,7 @@ const peatixHelp = {
             )
           }
           <p class="sticker__help-link">
-            <a href={peatixHelp.transfer.url} target="_blank" rel="noopener noreferrer">{peatixHelp.transfer.label}</a>
+            <a href={peatixHelp.transfer.url} {...linkAttrs(peatixHelp.transfer.url)}>{peatixHelp.transfer.label}</a>
           </p>
 
           <h3>譲ってもらった人</h3>
@@ -274,14 +287,14 @@ const peatixHelp = {
           </ul>
 
           <p class="sticker__help-link">
-            <a href={peatixHelp.receive.url} target="_blank" rel="noopener noreferrer">{peatixHelp.receive.label}</a>
+            <a href={peatixHelp.receive.url} {...linkAttrs(peatixHelp.receive.url)}>{peatixHelp.receive.label}</a>
           </p>
         </div>
 
         <div class="sticker__cta" id="form">
           {
             hasForm ? (
-              <a class="btn btn--lg" href={formUrl} target="_blank" rel="noopener noreferrer">
+              <a class="btn btn--lg" href={formUrl} {...linkAttrs(formUrl)}>
                 {sticker.form_button}
                 <span class="sticker__arrow">
                   <ArrowOutwardIcon />
@@ -289,7 +302,7 @@ const peatixHelp = {
               </a>
             ) : (
               <p class="sticker__form-pending">
-                画像投稿フォームは準備中です。公開したらこのページと<a href={links.x} target="_blank" rel="noopener noreferrer">公式X</a>でお知らせします。
+                画像投稿フォームは準備中です。公開したらこのページと<a href={links.x} {...linkAttrs(links.x)}>公式X</a>でお知らせします。
               </p>
             )
           }
@@ -311,6 +324,19 @@ const peatixHelp = {
 
   .sticker strong {
     color: var(--c-pink-dark);
+  }
+
+  /* 「申し込み締切を延長しました！」の断り */
+  .sticker__extended {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 14px;
+    border-radius: 999px;
+    background: var(--c-pink);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.8;
+    color: var(--c-white);
   }
 
   /* 画像・名前の使われ方の注意点 */
