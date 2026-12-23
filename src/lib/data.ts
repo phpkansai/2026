@@ -46,17 +46,34 @@ export interface TweetTrackConfig {
   track: string;
   label: string;
   tag: string;
+  /** トーク後フィードバックの Google フォーム（viewform の URL、クエリ無し）。無ければ「感想を送る」は X を開く */
+  feedback_form?: string;
+}
+
+/** トーク後の 1 分フィードバック（Google フォーム） */
+export interface TweetFeedbackConfig {
+  /** フォームの「トーク」の質問の entry ID（「登壇者名 | トーク名」で選択済みにする） */
+  entry: string;
+  /** この分数以下のトークは LT として lt_form を開く */
+  lt_max_min: number;
+  lt_form?: string;
+  /** 「感想を送る」ボタンの下に出す一言 */
+  note: string;
 }
 
 export interface TweetConfig {
   title: string;
   lead: string;
+  /** リード文の下のページ内リンクの文言 */
+  jump: { speakers: string; guide: string };
   /** 共通ハッシュタグ（# 無し） */
   hashtag: string;
   tracks: TweetTrackConfig[];
   /** 投稿画面に入れるトーク名の最大文字数 */
   title_max: number;
+  feedback: TweetFeedbackConfig;
   general: { title: string; body: string; button: string };
+  guide_title: string;
   guide: string[];
   question_note: string;
   speakers: { title: string; items: string[] };

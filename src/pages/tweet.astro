@@ -3,9 +3,12 @@
  * 実況ページ（/tweet/）。
  * 初参加の人が X の実況文化を知らなくても、ボタン1つでハッシュタグ・トーク名入りの投稿画面を開けるようにする。
  *   - トラックごとにカードを置き、現在時刻から「いま」のトーク（無ければ「次」）と「終わった」トークを出し分ける（JS）
- *   - 実況する（メンション無し） / 質問する（メンション付き） / 感想を送る（終了後、メンション付き）で投稿にメリハリを付ける
+ *   - 実況する（メンション無し） / 質問する（メンション付き） / 感想を送る（終了後）で投稿にメリハリを付ける
+ *   - 「感想を送る」はトラックにフィードバックフォーム（site.yaml の tweet.tracks[].feedback_form）があればそのフォーム、無ければ X（メンション付き）
+ *   - 「質問する」の注意書き（Ask the Speaker を優先）は、いま / 次のトークのボタンの下にだけ出す
+ *   - ページの構成: リード → ページ内リンク（登壇者の方へ / はじめての方へ）→ トラック → はじめての方へ → 登壇者の方へ → 会場の様子
  *   - ?track=a（会場の QR、/go/tweet-a/）でそのトラックを最上部に固定する
- *   - ?now=10:45 でその時刻の表示を確認できる
+ *   - ?now=10:45 でその時刻の表示を確認できる。?debug を付けると画面下にデバッグバーが出て、時刻の入力やプリセット（開場前 / トーク中 / 休憩 / 終了後）で切り替えられる
  * 文言・ハッシュタグ・トラックの対応は site.yaml の tweet。トークは lib/tweet.ts（サイト内タイムテーブルと同じデータ）。
  * JS が無い環境では全トークに全ボタンが出る（出し分けはしない）。
  */
@@ -27,6 +30,17 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
     <div class="container container--narrow tw" id="tweet" data-event-date={event.date_iso}>
       <h1 class="section-title section-title--purple">{tweet.title}</h1>
       <p class="tw__lead">{tweet.lead}</p>
+
+      <nav class="tw__jump" aria-label="ページ内リンク">
+        <a class="tw__jump-speakers" href="#speakers">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+          </svg>
+          {tweet.jump.speakers} ↓
+        </a>
+        <a class="tw__jump-guide" href="#guide">{tweet.jump.guide} ↓</a>
+      </nav>
 
       <div class="tw__tracks" data-tracks>
         {
@@ -75,15 +89,29 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
                         </h3>
                         {talk.speaker && (
                           <p class="tw__talk-speaker">
-                            {talk.speaker}
-                            {talk.twitter && <span class="tw__handle">@{talk.twitter}</span>}
+                            {talk.avatar_url ? (
+                              <img src={talk.avatar_url} alt="" width="28" height="28" loading="lazy" />
+                            ) : (
+                              <span class="tw__avatar" aria-hidden="true" />
+                            )}
+                            <span class="tw__speaker-name">{talk.speaker}</span>
+                            {talk.twitter && (
+                              <a class="tw__handle" href={`https://x.com/${talk.twitter}`} target="_blank" rel="noopener noreferrer">
+                                @{talk.twitter}
+                              </a>
+                            )}
                           </p>
                         )}
                         <div class="tw__actions">
                           <a class="btn tw__act tw__act--live" href={talk.intents.live} target="_blank" rel="noopener noreferrer">
                             実況する
                           </a>
-                          <a class="btn tw__act tw__act--thanks" href={talk.intents.thanks} target="_blank" rel="noopener noreferrer">
+                          <a
+                            class="btn tw__act tw__act--thanks"
+                            href={talk.feedback_url ?? talk.intents.thanks}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
                             感想を送る
                           </a>
                           <a
@@ -95,6 +123,14 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
                             質問する
                           </a>
                         </div>
+                        {talk.feedback_url && <p class="tw__hint tw__hint--thanks">{tweet.feedback.note}</p>}
+                        <p class="tw__hint tw__hint--question">
+                          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 8h.01M11 12h1v4h1" />
+                          </svg>
+                          <span>{tweet.question_note}</span>
+                        </p>
                       </li>
                     ))}
                   </ol>
@@ -108,9 +144,25 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
         }
       </div>
 
-      <ul class="tw__guide">
-        {tweet.guide.map((g) => <li>{g}</li>)}
-      </ul>
+      <section class="card tw__guide" id="guide" aria-labelledby="guide-title">
+        <h2 class="tw__sub" id="guide-title">{tweet.guide_title}</h2>
+        <ul>
+          {tweet.guide.map((g) => <li>{g}</li>)}
+        </ul>
+      </section>
+
+      <section class="card tw__speakers" id="speakers" aria-labelledby="speakers-title">
+        <h2 class="tw__speakers-head" id="speakers-title">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+          </svg>
+          {tweet.speakers.title}
+        </h2>
+        <ul>
+          {tweet.speakers.items.map((s) => <li>{s}</li>)}
+        </ul>
+      </section>
 
       <section class="card tw__general" aria-labelledby="general-title">
         <h2 class="tw__track-title" id="general-title">
@@ -132,18 +184,21 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
         </div>
       </section>
 
-      <p class="tw__note">{tweet.question_note}</p>
-
-      <section class="tw__speakers" id="speakers" aria-labelledby="speakers-title">
-        <h2 class="section-subtitle" id="speakers-title">{tweet.speakers.title}</h2>
-        <ul>
-          {tweet.speakers.items.map((s) => <li>{s}</li>)}
-        </ul>
-      </section>
-
       <p class="tw__back"><a href="/">トップページへ戻る</a></p>
     </div>
   </section>
+
+  <!-- デバッグバー（?debug または ?now= のときだけ JS で表示）。表示時刻を変えて「いま / 次 / 終了」の出し分けを確認する -->
+  <div class="tw-debug" data-debug hidden>
+    <span class="tw-debug__label">デバッグ: 表示時刻</span>
+    <label class="tw-debug__time">
+      <span class="sr-only">表示する時刻</span>
+      <input type="time" step="60" data-debug-time />
+    </label>
+    <span class="tw-debug__presets" data-debug-presets></span>
+    <button type="button" class="tw-debug__reset" data-debug-reset>実時刻に戻す</button>
+    <span class="tw-debug__now" data-debug-now></span>
+  </div>
 </Base>
 
 <script>
@@ -154,18 +209,19 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
     const eventDate = root.dataset.eventDate ?? '';
     const params = new URLSearchParams(location.search);
 
-    const now = (): number => {
-      const p = params.get('now');
-      if (p) {
-        const m = p.match(/^(\d{1,2}):(\d{2})$/);
-        if (m && eventDate) {
-          return new Date(`${eventDate}T${m[1].padStart(2, '0')}:${m[2]}:00+09:00`).getTime();
-        }
-        const t = new Date(p).getTime();
-        if (!Number.isNaN(t)) return t;
+    /** "10:45" → イベント当日のその時刻（JST）。ISO 日時ならそのまま。解釈できなければ undefined */
+    const parseNow = (p: string | null): number | undefined => {
+      if (!p) return undefined;
+      const m = p.match(/^(\d{1,2}):(\d{2})$/);
+      if (m && eventDate) {
+        return new Date(`${eventDate}T${m[1].padStart(2, '0')}:${m[2]}:00+09:00`).getTime();
       }
-      return Date.now();
+      const t = new Date(p).getTime();
+      return Number.isNaN(t) ? undefined : t;
     };
+    // ?now= で固定した時刻。デバッグバーからも書き換える。undefined なら実時刻
+    let fixedNow = parseNow(params.get('now'));
+    const now = (): number => fixedNow ?? Date.now();
 
     const update = () => {
       const t = now();
@@ -224,16 +280,103 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') update();
     });
+
+    // ---- デバッグバー（?debug か ?now= のときだけ） ----
+    // 時刻の入力・プリセットで fixedNow を書き換えて再判定する。URL の ?now= も合わせて書き換えるので、リロードしても同じ時刻のまま。
+    const bar = document.querySelector<HTMLElement>('[data-debug]');
+    if (bar && (params.has('debug') || params.has('now'))) {
+      const input = bar.querySelector<HTMLInputElement>('[data-debug-time]');
+      const presets = bar.querySelector<HTMLElement>('[data-debug-presets]');
+      const nowLabel = bar.querySelector<HTMLElement>('[data-debug-now]');
+      const fmt = (t: number) =>
+        new Date(t).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tokyo' });
+
+      const render = () => {
+        const t = now();
+        if (input) input.value = fmt(t);
+        if (nowLabel) nowLabel.textContent = fixedNow === undefined ? `実時刻（${fmt(t)}）` : `${eventDate} ${fmt(t)} として表示中`;
+        bar.toggleAttribute('data-fixed', fixedNow !== undefined);
+      };
+      const setNow = (value: string | undefined) => {
+        fixedNow = parseNow(value ?? null);
+        const url = new URL(location.href);
+        if (fixedNow === undefined) url.searchParams.delete('now');
+        else url.searchParams.set('now', value as string);
+        url.searchParams.set('debug', '');
+        history.replaceState(null, '', url);
+        update();
+        render();
+      };
+
+      input?.addEventListener('change', () => input.value && setNow(input.value));
+      bar.querySelector('[data-debug-reset]')?.addEventListener('click', () => setNow(undefined));
+
+      // プリセットはトークの時刻から作る: 開場前 / 最初のトーク中 / 休憩（最初のトークと次の間）/ 終了後
+      const talks = [...root.querySelectorAll<HTMLElement>('[data-talk]')]
+        .map((li) => ({ s: Number(li.dataset.starts), e: Number(li.dataset.ends) }))
+        .sort((a, b) => a.s - b.s);
+      if (presets && talks.length > 0) {
+        const first = talks[0];
+        const after = talks.find((t) => t.s >= first.e);
+        const last = talks[talks.length - 1];
+        const min = 60_000;
+        const list: [string, number][] = [
+          ['開場前', first.s - 30 * min],
+          ['トーク中', first.s + 5 * min],
+          ...(after ? ([['休憩', Math.floor((first.e + after.s) / 2 / min) * min]] as [string, number][]) : []),
+          ['終了後', last.e + 30 * min],
+        ];
+        for (const [label, t] of list) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = `${label} ${fmt(t)}`;
+          btn.addEventListener('click', () => setNow(fmt(t)));
+          presets.append(btn);
+        }
+      }
+
+      bar.hidden = false;
+      document.body.classList.add('has-tw-debug');
+      render();
+    }
   }
 </script>
 
 <style>
   .tw__lead {
-    margin: 16px auto 32px;
+    margin: 16px auto 0;
     max-width: 560px;
     text-align: center;
     font-size: 15px;
     color: var(--c-text-muted);
+  }
+
+  /* ---- リード下のページ内リンク（登壇者の方へ / はじめての方へ） ---- */
+  .tw__jump {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin: 20px 0 24px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .tw__jump a {
+    color: var(--c-purple-dark);
+    text-decoration: none;
+  }
+  .tw__jump a:hover {
+    text-decoration: underline;
+  }
+  .tw__jump-speakers {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 1.5px solid var(--c-purple);
+    border-radius: 999px;
+    background: var(--c-white);
   }
 
   /* ---- トラックのカード ---- */
@@ -370,14 +513,31 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
     text-decoration: underline;
     color: var(--c-purple-dark);
   }
+  /* 登壇者（タイムテーブルと同じ、アイコン + 名前 + @ハンドル） */
   .tw__talk-speaker {
-    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
     font-size: 14px;
-    color: var(--c-text-muted);
+  }
+  .tw__talk-speaker img,
+  .tw__avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--c-placeholder);
+    flex-shrink: 0;
   }
   .tw__handle {
-    margin-left: 8px;
     font-size: 13px;
+    color: var(--c-purple);
+    text-decoration: none;
+  }
+  .tw__handle:hover {
+    text-decoration: underline;
   }
 
   .tw__actions {
@@ -404,6 +564,21 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
     box-shadow: 0 10px 24px rgba(133, 104, 205, 0.4);
   }
 
+  /* ボタンの下の一言（感想 → フォームが開く / 質問 → Ask the Speaker 優先） */
+  .tw__hint {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--c-text-muted);
+  }
+  .tw__hint svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--c-purple);
+  }
+
   /* ---- JS が動いたときだけの出し分け ---- */
   /* 先のトークは「次」の1件だけ */
   .tw[data-js] .tw__talk[data-state='upcoming']:not([data-next]) {
@@ -415,7 +590,12 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
   }
   /* 進行中・次 → 実況する + 質問する。終了 → 感想を送る + 質問する */
   .tw[data-js] .tw__talk:not([data-state='past']) .tw__act--thanks,
+  .tw[data-js] .tw__talk:not([data-state='past']) .tw__hint--thanks,
   .tw[data-js] .tw__talk[data-state='past'] .tw__act--live {
+    display: none;
+  }
+  /* 質問の注意書きは「いま」か「次」のトークにだけ */
+  .tw[data-js] .tw__talk:not([data-state='now']):not([data-next]) .tw__hint--question {
     display: none;
   }
   .tw[data-js] .tw__talk[data-state='past'] {
@@ -457,20 +637,37 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
     color: var(--c-text-muted);
   }
 
-  /* ---- ガイド・全体用・注意書き ---- */
+  /* ---- はじめての方へ（ラベンダーのカード） ---- */
   .tw__guide {
-    margin: 32px auto 0;
-    max-width: 620px;
+    margin-top: 24px;
+    padding: clamp(20px, 4vw, 28px) clamp(16px, 4vw, 32px);
+    background: var(--c-bg-lavender);
+    box-shadow: none;
+  }
+  .tw__sub {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.06em;
+    color: var(--c-purple-dark);
+  }
+  .tw__guide ul,
+  .tw__speakers ul {
     display: grid;
     gap: 10px;
     font-size: 14px;
     line-height: 1.7;
   }
-  .tw__guide li {
+  .tw__guide ul {
+    margin-top: 12px;
+  }
+  .tw__guide li,
+  .tw__speakers li {
     position: relative;
     padding-left: 22px;
   }
-  .tw__guide li::before {
+  .tw__guide li::before,
+  .tw__speakers li::before {
     content: '';
     position: absolute;
     left: 4px;
@@ -480,9 +677,36 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
     border-radius: 50%;
     background: var(--c-pink);
   }
+  .tw__speakers li::before {
+    background: var(--c-purple);
+  }
 
+  /* ---- 登壇者の方へ（紫のヘッダー付きカード） ---- */
+  .tw__speakers {
+    margin-top: 20px;
+    padding: 0;
+    overflow: hidden;
+    scroll-margin-top: 80px;
+  }
+  .tw__speakers-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px clamp(16px, 4vw, 32px);
+    background: var(--c-purple);
+    color: var(--c-white);
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.06em;
+  }
+  .tw__speakers ul {
+    padding: 16px clamp(16px, 4vw, 32px) clamp(20px, 4vw, 28px);
+  }
+
+  /* ---- 全体用 ---- */
   .tw__general {
-    margin-top: 32px;
+    margin-top: 20px;
     padding: clamp(20px, 4vw, 32px) clamp(16px, 4vw, 32px);
   }
   .tw__general-body {
@@ -495,44 +719,6 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
     gap: 10px 20px;
   }
 
-  .tw__note {
-    margin: 28px auto 0;
-    max-width: 620px;
-    padding: 14px 18px;
-    border-radius: var(--radius-sm);
-    background: var(--c-bg-lavender);
-    font-size: 14px;
-    line-height: 1.7;
-  }
-
-  .tw__speakers {
-    margin-top: 56px;
-    padding-top: 32px;
-    border-top: 1px solid var(--c-line);
-  }
-  .tw__speakers ul {
-    margin: 20px auto 0;
-    max-width: 620px;
-    display: grid;
-    gap: 10px;
-    font-size: 14px;
-    line-height: 1.7;
-  }
-  .tw__speakers li {
-    position: relative;
-    padding-left: 22px;
-  }
-  .tw__speakers li::before {
-    content: '';
-    position: absolute;
-    left: 4px;
-    top: 0.65em;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--c-purple);
-  }
-
   .tw__back {
     margin-top: 40px;
     text-align: center;
@@ -540,6 +726,76 @@ const description = `${event.name} の実況・感想を #${tweet.hashtag} で�
   }
   .tw__back a {
     color: var(--c-purple);
+  }
+
+  /* ---- デバッグバー ---- */
+  .tw-debug {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 16px;
+    background: var(--c-header-bg);
+    color: var(--c-white);
+    font-size: 13px;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.25);
+  }
+  .tw-debug__label {
+    font-family: var(--font-head);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #ffd166;
+  }
+  .tw-debug input {
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: var(--c-white);
+    color: var(--c-text);
+    font: inherit;
+  }
+  .tw-debug__presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tw-debug button {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--c-white);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tw-debug button:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+  .tw-debug__reset {
+    display: none;
+  }
+  .tw-debug[data-fixed] .tw-debug__reset {
+    display: inline-block;
+  }
+  .tw-debug__now {
+    margin-left: auto;
+    opacity: 0.8;
+  }
+  /* バーの分だけページ末尾に余白（bodyクラスはJSで付ける） */
+  :global(body.has-tw-debug) {
+    padding-bottom: 96px;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   @media (max-width: 600px) {

@@ -4,7 +4,7 @@
  * トークごとに X の投稿画面（intent）の URL を 3 種類作る。
  *   live     … 実況（メンション無し）。ハッシュタグとトーク名だけ
  *   question … 質問（登壇者メンション付き）
- *   thanks   … 感想（登壇者メンション付き）
+ *   thanks   … 感想（登壇者メンション付き）。トラックにフィードバックフォームがあるときは使わず、フォーム（feedback_url）を開く
  * メンションは本文の後ろに置く。X は「@handle」で始まる投稿を返信扱いにして、両方をフォローしている人にしか流さないため。
  * 「いま」「次」「終了」の判定は時刻に依存するので、ビルド時ではなくページの JS で行う（pages/tweet.astro）。
  */
@@ -18,6 +18,10 @@ export interface TweetTalk {
   speaker?: string;
   /** X のハンドル（@ 無し） */
   twitter?: string;
+  /** 登壇者のアイコン画像（fortee）。無ければ undefined でグレーの丸 */
+  avatar_url?: string;
+  /** トーク後 1 分フィードバックの Google フォーム（そのトークが選択済み）。トラックにフォームが無ければ undefined */
+  feedback_url?: string;
   /** 開始・終了（epoch ミリ秒。ページの JS で現在時刻と比べる） */
   starts: number;
   ends: number;
@@ -68,7 +72,24 @@ export function intentTexts(talk: Pick<TimetableItem, 'title' | 'speaker'>, tags
   };
 }
 
-function toTweetTalk(i: TimetableItem, tags: string[]): TweetTalk {
+/**
+ * フィードバックフォームの URL。Google フォームの事前入力（entry.<id>=値）で、そのトークを選択済みにして開く。
+ * 選択肢の文字列は「登壇者名 | トーク名」。フォーム側の選択肢はタイトルを囲む " を含まないので外す
+ * （fortee のタイトルがダブルクォートで囲まれているトークがある）。
+ * LT（feedback.lt_max_min 分以下）は LT 用のフォーム（選択肢無し）。トラックにフォームが無ければ undefined
+ */
+export function feedbackUrl(i: Pick<TimetableItem, 'title' | 'speaker' | 'starts_at' | 'ends_at'>, form?: string): string | undefined {
+  const fb = site.tweet.feedback;
+  const minutes = (new Date(i.ends_at).getTime() - new Date(i.starts_at).getTime()) / 60000;
+  if (fb.lt_form && minutes <= fb.lt_max_min) return fb.lt_form;
+  if (!form) return undefined;
+  if (!i.speaker) return form;
+  const title = i.title.trim().replace(/^"(.*)"$/s, '$1');
+  const choice = `${i.speaker.name} | ${title}`;
+  return `${form}?usp=pp_url&entry.${fb.entry}=${encodeURIComponent(choice)}`;
+}
+
+function toTweetTalk(i: TimetableItem, tags: string[], form?: string): TweetTalk {
   const texts = intentTexts(i, tags);
   const fragment = talkFragment(i);
   return {
@@ -76,6 +97,8 @@ function toTweetTalk(i: TimetableItem, tags: string[]): TweetTalk {
     title: i.title,
     speaker: i.speaker?.name,
     twitter: i.speaker?.twitter,
+    avatar_url: i.speaker?.avatar_url,
+    feedback_url: feedbackUrl(i, form),
     starts: new Date(i.starts_at).getTime(),
     ends: new Date(i.ends_at).getTime(),
     starts_at: i.starts_at,
@@ -94,7 +117,7 @@ export async function loadTweetTracks(): Promise<TweetTrack[]> {
     const talks = items
       .filter((i) => i.track.name === t.track)
       .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
-      .map((i) => toTweetTalk(i, tags));
+      .map((i) => toTweetTalk(i, tags, t.feedback_form));
     return {
       key: t.key,
       label: t.label,
