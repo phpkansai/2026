@@ -121,6 +121,8 @@
   title: "Laravel 5.8 から最新版まで、稼働中のモノリスを止めずに運んだ 1年間 — AI と一緒にやったモダナイズの全記録"
   type: talk
   speaker: "金谷 敦志"
+  speaker_twitter: "todogzm"
+  speaker_avatar: "https://fortee.jp/files/phpcon-kansai2026/speaker/fa8cf6e8-ecbe-48be-a7f4-463fc0032fcd.jpg"
   url: "https://fortee.jp/phpcon-kansai2026/proposal/53887cbb-da24-4454-b9b1-6c2e5830a838"
   abstract: |
     冷凍宅配食サービス「nosh」は 2026 年1月の時点で Laravel 5.8 / PHP 7.2 のモノリスでした。サブスクリプションも決済も毎日動いていて、止めて作り直す選択肢はありません。
