@@ -115,6 +115,19 @@ ticket_dialog:
   not_yet_button: "まだです"
   bought_button: "買いました"
 
+# 診断への導線の文言。出す・出さないは site.yaml（float は sections.yn_float、card は timetable.yn_promo）
+promo:
+  # トップページの右下に固定表示するふきだしボタン（components/yn/YnFloat.astro）
+  float:
+    catch: "聴くトーク、決まってる？"
+    label: "おすすめ\nトーク診断"     # \n の位置で改行
+    hide_days: 7                       # × で閉じたあと、同じブラウザで出さない日数
+  # タイムテーブルページ（/timetable/）の冒頭に出すカード（components/yn/YnPromoCard.astro）
+  card:
+    title: "どのトークを聴くか迷ったら？"
+    body: "かんたんな質問に Yes / No で答えるだけで、あなたにぴったりのトークを紹介します。"
+    button: "診断をはじめる"
+
 ogp:
   heading: "わたしにおすすめのトークは…"
   # 診断トップ（/yn/）のOGP画像の下の帯

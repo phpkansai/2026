@@ -13,6 +13,7 @@ import Sponsors from '../components/Sponsors.astro';
 import Speakers from '../components/Speakers.astro';
 import IndividualSponsors from '../components/IndividualSponsors.astro';
 import Staff from '../components/Staff.astro';
+import YnFloat from '../components/yn/YnFloat.astro';
 import { site } from '../lib/data';
 
 // 各セクションの表示 / 非表示は src/data/site.yaml の sections で切り替える
@@ -33,4 +34,6 @@ const show = site.sections;
   {show.speakers && <Speakers />}
   {show.individual_sponsors && <IndividualSponsors />}
   {show.staff && <Staff />}
+  {/* 右下に固定表示する「おすすめトーク診断」へのふきだし（× で閉じると一定期間出ない） */}
+  {show.yn_float && <YnFloat />}
 </Base>

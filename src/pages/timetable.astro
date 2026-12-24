@@ -2,6 +2,7 @@
 import { linkAttrs } from '../lib/links';
 import Base from '../layouts/Base.astro';
 import Timetable from '../components/Timetable.astro';
+import YnPromoCard from '../components/yn/YnPromoCard.astro';
 import { site } from '../lib/data';
 ---
 
@@ -17,6 +18,7 @@ import { site } from '../lib/data';
         <h1 class="section-title section-title--purple">タイムテーブル</h1>
         <p class="date">{site.event.date_label}　{site.venue.name}</p>
         {site.timetable.note && <p class="note">{site.timetable.note}</p>}
+        {site.timetable.yn_promo && <YnPromoCard />}
         <Timetable />
         <p class="ext">
           <a href={site.links.timetable_external} {...linkAttrs(site.links.timetable_external)}>forteeで見る</a>

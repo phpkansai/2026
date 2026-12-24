@@ -1,0 +1,240 @@
+---
+/**
+ * トップページの右下に固定表示する、おすすめトーク診断（/yn/）へのふきだしボタン。
+ *   - × で閉じると localStorage に記録し、promo.float.hide_days 日のあいだは出さない
+ *   - GTM（dataLayer）に yn_promo（place: float, action: show / click / close）を送る
+ *   - 開発サーバーでは ?yn_float=1 を付けると、閉じた記録があっても必ず出す（確認用）
+ * 文言は src/data/yn-questions.yaml の promo.float。出す・出さないは site.yaml の sections.yn_float。
+ */
+import '../../styles/yn.css';
+import { yn } from '../../lib/yn';
+
+const f = yn.promo?.float;
+const labelLines = (f?.label ?? '').split('\n');
+---
+
+{
+  f && (
+    <div class="ynf yn-scope" data-yn-float data-hide-days={f.hide_days ?? 7} hidden>
+      <button class="ynf__close" type="button" aria-label="閉じる" data-yn-float-close>
+        ×
+      </button>
+      <a class="ynf__bubble" href="/yn/" data-yn-float-link aria-label={`${f.catch} ${labelLines.join('')}`}>
+        <svg class="ynf__shape" viewBox="0 0 230 150" aria-hidden="true">
+          <path
+            d="M48 8 H182 A40 40 0 0 1 222 48 V70 A40 40 0 0 1 182 110 H92 L52 142 L60 110 H48 A40 40 0 0 1 8 70 V48 A40 40 0 0 1 48 8 Z"
+            fill="#ff4d8b"
+            stroke="#2b2538"
+            stroke-width="6"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span class="ynf__text" aria-hidden="true">
+          <span class="ynf__catch">{f.catch}</span>
+          <span class="ynf__label">
+            {labelLines.map((line, i) => (
+              <>
+                {i > 0 && <br />}
+                {line}
+              </>
+            ))}
+          </span>
+        </span>
+      </a>
+    </div>
+  )
+}
+
+<script>
+  const KEY = 'phpkansai2026.yn.float_closed';
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  const root = document.querySelector<HTMLElement>('[data-yn-float]');
+
+  const push = (data: Record<string, unknown>) => {
+    const w = window as unknown as { dataLayer?: unknown[] };
+    w.dataLayer = w.dataLayer || [];
+    w.dataLayer.push({ event: 'yn_promo', place: 'float', ...data });
+  };
+
+  /** 閉じてから hide_days 日以内か。期限切れの記録は消す */
+  const closedRecently = (days: number) => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      const at = Number(JSON.parse(raw)?.at);
+      if (Number.isFinite(at) && Date.now() - at < days * DAY_MS) return true;
+      localStorage.removeItem(KEY);
+    } catch {
+      // localStorage が使えない・壊れている場合は、閉じていない扱い
+    }
+    return false;
+  };
+
+  const remember = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ at: Date.now() }));
+    } catch {
+      // 保存できない場合は、次回また出る
+    }
+  };
+
+  if (root) {
+    const days = Number(root.dataset.hideDays) || 7;
+    const force = import.meta.env.DEV && new URLSearchParams(location.search).get('yn_float') === '1';
+
+    if (force || !closedRecently(days)) {
+      root.hidden = false;
+      root.classList.add('ynf--in');
+      push({ action: 'show' });
+
+      root.querySelector('[data-yn-float-link]')?.addEventListener('click', () => push({ action: 'click' }));
+      root.querySelector('[data-yn-float-close]')?.addEventListener('click', () => {
+        remember();
+        root.remove();
+        push({ action: 'close' });
+      });
+    }
+  }
+</script>
+
+<style>
+  .ynf {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .ynf[hidden] {
+    display: none !important;
+  }
+
+  .ynf__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--yn-ink);
+    border-radius: 50%;
+    background: var(--c-white);
+    box-shadow: 2px 2px 0 var(--yn-ink);
+    font-family: var(--font-head);
+    font-weight: 900;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--yn-ink);
+  }
+
+  .ynf__close:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--yn-ink);
+  }
+
+  .ynf__bubble {
+    position: relative;
+    display: block;
+    width: 220px;
+    height: 144px;
+    color: var(--c-white);
+    text-decoration: none;
+    transform: rotate(-5deg);
+    filter: drop-shadow(6px 7px 0 var(--yn-ink));
+    transition: transform 0.15s ease;
+  }
+
+  .ynf__bubble:hover {
+    color: var(--c-white);
+    transform: rotate(-5deg) translate(-2px, -2px) scale(1.03);
+  }
+
+  .ynf__shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .ynf__text {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-family: var(--font-head);
+    text-align: center;
+    line-height: 1.15;
+  }
+
+  .ynf__catch {
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--yn-yellow);
+  }
+
+  .ynf__label {
+    font-weight: 900;
+    font-size: 22px;
+  }
+
+  @keyframes ynf-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .ynf--in {
+    animation: ynf-in 0.35s ease-out both;
+  }
+
+  @media (max-width: 600px) {
+    .ynf {
+      right: 12px;
+      bottom: 12px;
+    }
+    .ynf__bubble {
+      width: 168px;
+      height: 110px;
+      filter: drop-shadow(5px 6px 0 var(--yn-ink));
+    }
+    .ynf__text {
+      left: 10px;
+      right: 10px;
+      top: 12px;
+    }
+    .ynf__catch {
+      font-size: 10px;
+    }
+    .ynf__label {
+      font-size: 17px;
+    }
+    .ynf__close {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ynf--in {
+      animation: none;
+    }
+    .ynf__bubble {
+      transition: none;
+    }
+  }
+</style>

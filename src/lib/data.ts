@@ -83,6 +83,8 @@ export interface SiteConfig {
     recruit: boolean;
     tickets: boolean;
     timetable_section: boolean;
+    /** トップページ右下の、おすすめトーク診断へのふきだしボタン */
+    yn_float: boolean;
   };
   /** ヘッダーのメニューに出すリンク（開催概要・行動規範・cta.primary は常に出る） */
   nav: {
@@ -97,6 +99,8 @@ export interface SiteConfig {
     button_external: string;
     button_internal: string;
     note?: string;
+    /** /timetable/ の冒頭に、おすすめトーク診断への誘導カードを出す */
+    yn_promo?: boolean;
   };
   /** ポスターセッション紹介ページ（/poster-session/）の文言 */
   poster_session: {

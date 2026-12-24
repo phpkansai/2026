@@ -81,6 +81,7 @@ sections:
   speakers: true              # スピーカー（fortee の採択済みプロポーザル）
   individual_sponsors: true   # 個人スポンサー（fortee のスポンサーのうち individual_sponsors.plans のプラン）
   staff: true                 # スタッフ（fortee ＋ staff.yaml）
+  yn_float: true              # 右下に固定表示する「おすすめトーク診断」のふきだしボタン（文言は yn-questions.yaml の promo.float）
 
 # ヘッダーのメニューに出すリンク（true で表示）。「開催概要」「行動規範」と末尾の cta.primary は常に出ます。
 # セクション自体を sections で非表示にした場合は、ここが true でもメニューに出ません。
@@ -112,6 +113,8 @@ timetable:
   button_internal: "タイムテーブルを見る"
   # サイト内タイムテーブルページ（/timetable/）の表の上に出す但し書き。空にすると出ません
   note: "※タイムテーブルは予告なく変更になる可能性があります。"
+  # 表の上に「おすすめトーク診断」への誘導カードを出す（文言は yn-questions.yaml の promo.card）
+  yn_promo: true
 
 # ポスターセッション紹介ページ（/poster-session/）。タイムテーブルの「ポスターセッション」の枠からリンクしています。
 # 載るポスターは fortee の採択済みプロポーザルのうちタイムテーブルの枠を持たないもの（自動）。fortee から取れないときは src/data/posters.yaml。

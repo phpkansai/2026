@@ -31,7 +31,7 @@ npm run preview  # dist/ の内容を確認
 | `/proposal_countdown/` | プロポーザル募集締切カウントダウン。応募数・新着3件をブラウザから fortee API で10秒ごとに更新。締切・本文は `site.yaml` の `proposal_countdown`。OGP画像は残り日数に応じて `public/images/ogp-countdown/<残り日数>.png` に切り替わる（ビルド時の日付で決まるため毎日自動再ビルド） |
 | `/timetable/` | タイムテーブル。fortee にデータが入ると自動で表示される（空の間は「準備中」）。`timetable.mode: internal` のときは `src/data/timetable.yaml` を優先 |
 | `/poster-session/` | ポスターセッションの紹介。掲示板に貼ったポスター風のカードを並べ、クリックで概要モーダル（URL は `#poster-<uuid>` で共有可）。fortee の採択済みプロポーザルのうちタイムテーブルの枠を持たないものが自動で載る（取れないときは `src/data/posters.yaml`）。文言は `site.yaml` の `poster_session`。タイムテーブルの「ポスターセッション」の枠（`timetable.yaml` の `url: "/poster-session/"`）からリンク |
-| `/yn/` | おすすめトーク診断。Yes / No で答えるとトーク・LT・ポスターを1件おすすめする。スタート画面で「LTを含める」「ポスターセッションを含める」を選べ、組み合わせごとの分岐の木（4本）を `src/data/yn-questions.yaml` に書く。結果ページは `/yn/result/<UUID>/`、OGP画像 `/images/yn-questions/<UUID>.png` はビルド時に自動生成（satori + 同梱フォント `src/assets/fonts/`）。GTM に `yn_start` / `yn_answer` / `yn_back` / `yn_result` / `yn_share` / `yn_restart` を送る。導線（ナビ・リンク集）は無し |
+| `/yn/` | おすすめトーク診断。Yes / No で答えるとトーク・LT・ポスターを1件おすすめする。スタート画面で「LTを含める」「ポスターセッションを含める」を選べ、組み合わせごとの分岐の木（4本）を `src/data/yn-questions.yaml` に書く。結果ページは `/yn/result/<UUID>/`、OGP画像 `/images/yn-questions/<UUID>.png` はビルド時に自動生成（satori + 同梱フォント `src/assets/fonts/`）。GTM に `yn_start` / `yn_answer` / `yn_back` / `yn_result` / `yn_share` / `yn_restart` を送る。導線はトップのお知らせ、トップ右下の固定ふきだし（`sections.yn_float`、× で閉じると一定期間出ない）、`/timetable/` 冒頭のカード（`timetable.yn_promo`）。文言は `yn-questions.yaml` の `promo`、クリックなどは GTM に `yn_promo` を送る |
 
 ### トップページのセクション（上から順）
 
