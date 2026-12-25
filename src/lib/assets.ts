@@ -37,3 +37,12 @@ const lunchSessionFiles = import.meta.glob<{ default: ImageMetadata }>(
   { eager: true },
 );
 export const lunchSessionImages = byBasename(lunchSessionFiles);
+
+/** ランチセッションの登壇者画像を key（lunch-session.yaml の speakers[].key）から拡張子違いを含めて探す。無ければ undefined */
+export function lunchSessionImage(key: string): ImageMetadata | undefined {
+  for (const ext of ['png', 'jpg', 'jpeg', 'webp', 'svg', 'gif']) {
+    const img = lunchSessionImages.get(`${key}.${ext}`);
+    if (img) return img;
+  }
+  return undefined;
+}

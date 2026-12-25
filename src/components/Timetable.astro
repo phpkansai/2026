@@ -7,11 +7,13 @@
  * トークの無いトラック（懇親会の会場など）は列を作らず、全列にまたがる横長の枠にする（lib/timetable.ts の layoutTimetable）。
  * 全列に同じ休憩などがあるときも横長の枠1つにまとめる（スマホでは各トラックに残す）。
  * トークの概要モーダルは /timetable/#talk-<fortee のプロポーザル UUID> で直接開ける（登壇者が自分のトークを SNS で宣伝する用）。
+ * 招待ランチセッション（timetable.yaml の lunch_session: true）は登壇者 3 人を並べ、モーダルの詳細リンクを特設ページへのボタンにする。
  */
 import { linkAttrs } from '../lib/links';
 import { site } from '../lib/data';
 import { loadTimetable, layoutTimetable, mergedKeys, isMerged, buildTimeGrid, fmtTime, talkFragment } from '../lib/timetable';
 import ArrowOutwardIcon from './icons/ArrowOutwardIcon.astro';
+import TimetableSpeakerAvatar from './TimetableSpeakerAvatar.astro';
 
 const items = await loadTimetable();
 const layout = layoutTimetable(items);
@@ -56,7 +58,7 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
                 class:list={[
                   'tt__item',
                   `tt__item--${i.type}`,
-                  { 'tt__item--dummy': i.dummy, 'tt__item--merged-copy': isMerged(merged, i) },
+                  { 'tt__item--dummy': i.dummy, 'tt__item--featured': i.featured, 'tt__item--merged-copy': isMerged(merged, i) },
                 ]}
                 style={`--row: ${grid.rowOf(i)}`}
               >
@@ -91,6 +93,17 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
                         @{i.speaker.twitter}
                       </a>
                     )}
+                  </p>
+                )}
+                {i.speakers && i.speakers.length > 0 && (
+                  /* 複数人の枠（招待ランチセッション）。アイコンを少し重ねて並べ、名前は「・」でつなぐ */
+                  <p class="tt__speaker tt__speaker--multi">
+                    <span class="tt__avatars" aria-hidden="true">
+                      {i.speakers.map((sp) => (
+                        <TimetableSpeakerAvatar speaker={sp} size={56} />
+                      ))}
+                    </span>
+                    <span class="tt__speaker-name">{i.speakers.map((sp) => sp.name).join('・')}</span>
                   </p>
                 )}
                 {i.tags && i.tags.length > 0 && (
@@ -174,6 +187,24 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
                   </div>
                 </div>
               )}
+              {i.speakers && i.speakers.length > 0 && (
+                /* 複数人の枠（招待ランチセッション）。1 人ずつアイコン・名前・肩書き・X を横に並べる */
+                <ul class="tt__dialog-panel" aria-label="登壇者">
+                  {i.speakers.map((sp) => (
+                    <li class="tt__dialog-panelist">
+                      <TimetableSpeakerAvatar speaker={sp} size={160} class="tt__dialog-panelist-avatar" />
+                      <p class="tt__dialog-speaker-name">{sp.name}</p>
+                      {sp.role && <p class="tt__dialog-panelist-role">{sp.role}</p>}
+                      {sp.note && <p class="tt__dialog-panelist-note">{sp.note}</p>}
+                      {sp.twitter && (
+                        <a href={`https://x.com/${sp.twitter}`} target="_blank" rel="noopener noreferrer">
+                          @{sp.twitter}
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {i.tags && i.tags.length > 0 && (
                 <ul class="tt__tags">
                   {i.tags.map((t) => (
@@ -187,13 +218,16 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
               {(i.url || talkFragment(i)) && (
                 <div class="tt__dialog-actions">
                   {i.url && (
-                    <p class="tt__dialog-link">
+                    <p class:list={['tt__dialog-link', { 'tt__dialog-link--featured': i.featured }]}>
                       {i.url.startsWith('/') ? (
-                        /* サイト内ページ（ポスターセッションの紹介ページなど）は同じタブで開く */
-                        <a href={i.url}>紹介ページを見る</a>
+                        /* サイト内ページ（ポスターセッションの紹介ページ・ランチセッションの特設ページなど）は同じタブで開く。
+                           ランチセッション（featured）は特設ページへの導線なのでボタンにする */
+                        <a href={i.url} class:list={{ btn: i.featured, 'btn--sm': i.featured }}>
+                          {i.link_label ?? '紹介ページを見る'}
+                        </a>
                       ) : (
                         <a href={i.url} {...linkAttrs(i.url)}>
-                          forteeで詳細を見る
+                          {i.link_label ?? 'forteeで詳細を見る'}
                           <span class="tt__arrow">
                             <ArrowOutwardIcon />
                           </span>
@@ -202,10 +236,16 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
                     </p>
                   )}
                   {talkFragment(i) && (
-                    /* このトークの詳細を直接開く URL（/timetable/#talk-<uuid>）をコピーする。登壇者が SNS で宣伝する用 */
+                    /* このトークの詳細を直接開く URL（/timetable/#talk-<uuid>）をコピーする。登壇者が SNS で宣伝する用。
+                       特設ページのある枠（featured。ランチセッション）はモーダルではなく特設ページの URL をコピーする */
                     <p class="tt__dialog-copy">
-                      <button class="tt__dialog-copy-btn" type="button" data-copy-fragment={talkFragment(i)}>
-                        <span class="tt__dialog-copy-label">このトークのURLをコピー</span>
+                      <button
+                        class="tt__dialog-copy-btn"
+                        type="button"
+                        data-copy-fragment={i.featured && i.url ? undefined : talkFragment(i)}
+                        data-copy-url={i.featured && i.url ? i.url : undefined}
+                      >
+                        <span class="tt__dialog-copy-label">{i.featured && i.url ? '特設ページのURLをコピー' : 'このトークのURLをコピー'}</span>
                         <span class="tt__dialog-copy-done" aria-hidden="true">コピーしました</span>
                       </button>
                       <span class="tt__dialog-copy-status" role="status" aria-live="polite" />
@@ -271,7 +311,9 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
   };
   const copyTimers = new WeakMap<HTMLElement, number>();
   const copyTalkUrl = async (btn: HTMLElement) => {
-    const ok = await copyText(talkUrl(btn.dataset.copyFragment ?? ''));
+    // data-copy-url（特設ページのパス）があればそちらを絶対 URL にしてコピー。無ければモーダルを直接開く URL
+    const text = btn.dataset.copyUrl ? new URL(btn.dataset.copyUrl, location.origin).href : talkUrl(btn.dataset.copyFragment ?? '');
+    const ok = await copyText(text);
     const status = btn.parentElement?.querySelector('.tt__dialog-copy-status');
     if (!ok) {
       // コピーできなかったときは URL を選択して見せる（手動でコピーしてもらう）
@@ -292,7 +334,7 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
 
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
-    const copyBtn = target.closest<HTMLElement>('[data-copy-fragment]');
+    const copyBtn = target.closest<HTMLElement>('[data-copy-fragment], [data-copy-url]');
     if (copyBtn) {
       copyTalkUrl(copyBtn);
       return;
@@ -509,6 +551,31 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
     font-size: 12px;
   }
 
+  /* 複数人の枠（招待ランチセッション）：アイコンを少し重ねて並べる */
+  .tt__avatars {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .tt__avatars :global(.tt-avatar) {
+    box-shadow: 0 0 0 2px var(--c-white);
+  }
+
+  .tt__avatars :global(.tt-avatar + .tt-avatar) {
+    margin-left: -8px;
+  }
+
+  /* ランチセッションなど特設ページのある枠は目立たせる（ピンクの枠線とうすいグラデーション） */
+  .tt__item--featured {
+    border-color: var(--c-pink);
+    background: linear-gradient(135deg, var(--c-bg-pink) 0%, var(--c-bg-lavender) 100%);
+    box-shadow: 0 6px 18px rgba(255, 77, 139, 0.14);
+  }
+
+  .tt__item--featured .tt__time {
+    color: var(--c-pink-dark);
+  }
+
   .tt__tags {
     display: flex;
     flex-wrap: wrap;
@@ -622,6 +689,58 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
     color: var(--c-purple);
   }
 
+  /* 複数人の枠（招待ランチセッション）の登壇者。3 人を横に並べ、1 人ずつ中央寄せ */
+  .tt__dialog-panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  .tt__dialog-panelist {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 16px 12px 14px;
+    border-radius: var(--radius-sm, 12px);
+    background: var(--c-bg-lavender);
+    text-align: center;
+  }
+
+  .tt__dialog-panelist :global(.tt__dialog-panelist-avatar) {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 6px;
+    box-shadow: 0 0 0 3px var(--c-white);
+    font-size: 56px; /* 頭文字の大きさの基準（.tt-avatar__initial は 0.5em） */
+  }
+
+  .tt__dialog-panelist .tt__dialog-speaker-name {
+    font-size: 15px;
+  }
+
+  .tt__dialog-panelist-role {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--c-text-muted);
+  }
+
+  .tt__dialog-panelist-note {
+    margin-top: 2px;
+    padding: 1px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--c-pink);
+    color: var(--c-pink-dark);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .tt__dialog-panelist a {
+    font-size: 12px;
+    color: var(--c-purple);
+  }
+
   .tt__dialog .tt__tags {
     margin-top: 14px;
   }
@@ -712,6 +831,12 @@ const dialogId = (item: { id?: string }, col: number, idx: number) => talkFragme
     align-items: center;
     gap: 4px;
     color: var(--c-pink-dark);
+  }
+
+  /* 特設ページへの導線（ランチセッション）はボタン。.btn（global.css）の見た目を使い、文字色だけ上書きされないようにする */
+  .tt__dialog-link--featured a {
+    color: var(--c-white);
+    padding-inline: 28px;
   }
 
   .tt__dialog--dummy .tt__dialog-abstract {

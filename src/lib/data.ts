@@ -231,6 +231,18 @@ export interface LocalTimetableItem {
    * 書いた場合はこちらが優先され、色は fortee の同名タグから引く
    */
   tags?: string[];
+  /**
+   * 概要モーダルを直接開く URL（/timetable/#talk-<id>）用の識別子（任意）。
+   * url が fortee のプロポーザルなら UUID が自動で使われるので不要。fortee に無い枠（招待ランチセッションなど）用
+   */
+  id?: string;
+  /** 概要モーダルの詳細リンクの文言（任意）。省略時は fortee →「forteeで詳細を見る」、サイト内ページ →「紹介ページを見る」 */
+  link_label?: string;
+  /**
+   * 招待ランチセッションの枠（任意）。true にすると登壇者 3 人を lunch-session.yaml の speakers から取り、
+   * 枠を目立たせて、モーダルの詳細リンクを特設ページへのボタンにする（lib/timetable.ts）
+   */
+  lunch_session?: boolean;
 }
 
 export interface StaffLeader {

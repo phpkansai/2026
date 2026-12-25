@@ -16,6 +16,11 @@
 #   abstract … 概要（任意。複数行は | で）
 #   url     … トーク詳細のリンク（任意）。fortee のプロポーザルURLにしておくと、fortee のタグ（初登壇 / 初心者向け / 関西在住者）がビルド時に自動で付きます
 #   tags    … タグ名の配列（任意。例: ["初登壇", "初心者向け"]）。普段は書かなくてよい（url から自動で付く）。書くとそちらが優先
+#   id      … 概要モーダルを直接開く URL（/timetable/#talk-<id>）用の識別子（任意）。url が fortee のプロポーザルなら不要（UUID が自動で使われる）。
+#              fortee に無い枠（招待ランチセッションなど）で共有用の URL が欲しいときだけ書く（英数字とハイフン）
+#   link_label … 概要モーダルの詳細リンクの文言（任意）。省略時は fortee なら「forteeで詳細を見る」、サイト内ページなら「紹介ページを見る」
+#   lunch_session … true にすると招待ランチセッションの枠になる（任意）。登壇者 3 人のアイコン・名前・X は
+#              src/data/lunch-session.yaml の speakers から取り、枠を目立たせて、モーダルの詳細リンクを特設ページへのボタンにする
 #
 # 例:
 # - track: "Track A"
@@ -109,8 +114,31 @@
     cooldownの機能や、設定時の挙動
     実現のためにどんな変更が行われたか
 
+# Track A の昼休憩中に招待ランチセッション（12:45〜13:15、特設ページ /lunch-session/）。前後は昼休憩のまま。
+# Track B / C の昼休憩（12:20〜13:25）とは時刻が揃わないので、昼休憩は横長の枠にまとまらず各トラックの列に出る。
 - track: "Track A"
   start: "12:20"
+  end: "12:45"
+  title: "昼休憩"
+  type: timeslot
+
+- track: "Track A"
+  start: "12:45"
+  end: "13:15"
+  title: "PHPの中の人に聞く PHP本体の作られ方"
+  type: talk
+  id: "lunch-session"
+  lunch_session: true
+  url: "/lunch-session/"
+  link_label: "特設ページを見る"
+  tags: ["ランチセッション"]
+  abstract: |
+    PHPの脆弱性を直しているのは誰なのか、仕様はどう決まるのか、開発を支えるお金はどこから来るのか。
+    php-src メンテナーで PHP 8.4 リリースマネージャーの高町咲衣さん（オンライン参加）を中心に、武田憲太郎さん・うさみけんたさんの3人で PHP本体の開発事情を話します。
+    カンファレンスの入場チケットで聴けます（追加の申込は不要。お弁当は別売りの引換券が必要です）。
+
+- track: "Track A"
+  start: "13:15"
   end: "13:25"
   title: "昼休憩"
   type: timeslot

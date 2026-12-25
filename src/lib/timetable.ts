@@ -6,14 +6,21 @@
  *   3. fortee も空なら src/data/timetable.yaml
  *   4. 開発サーバーで preview.dummy_data が true なら、空き枠（45分枠 / 20分枠 / LT など）をグレーの仮トークで埋める
  */
-import { site, localTimetable, type LocalTimetableItem } from './data';
+import { site, localTimetable, lunchSession, type LocalTimetableItem } from './data';
 import { dummyEnabled } from './dummy';
 import { fetchTimetable, type ForteeTimetableItem } from './fortee';
+import { twitterHandle } from './people';
 
 export interface TimetableSpeaker {
   name: string;
   twitter?: string;
   avatar_url?: string;
+  /** 肩書き（招待ランチセッションの登壇者など、複数人の枠で名前の下に出す） */
+  role?: string;
+  /** 参加形態の補足（例: "オンライン参加"）。バッジで出す */
+  note?: string;
+  /** src/assets/lunch-session/<image_key>.* のローカル画像（lib/assets.ts の lunchSessionImage で引く） */
+  image_key?: string;
 }
 
 export interface TimetableTag {
@@ -39,6 +46,15 @@ export interface TimetableItem {
   speaker?: TimetableSpeaker;
   /** fortee のタグ（初登壇 / 初心者向け / 関西在住者 など） */
   tags?: TimetableTag[];
+  /**
+   * 複数人の登壇者（招待ランチセッションなど）。speaker の代わりに使う。
+   * 枠には小さいアイコンを並べて名前を「・」でつなぎ、概要モーダルには 1 人ずつ出す
+   */
+  speakers?: TimetableSpeaker[];
+  /** 概要モーダルの詳細リンクの文言。無ければ fortee →「forteeで詳細を見る」、サイト内ページ →「紹介ページを見る」 */
+  link_label?: string;
+  /** 特設ページのあるランチセッションなど。枠を目立たせ、モーダルの詳細リンクをボタンにし、URL コピーは特設ページの URL にする */
+  featured?: boolean;
   /** 開発サーバー用の仮データ */
   dummy?: boolean;
 }
@@ -84,14 +100,30 @@ function fromFortee(i: ForteeTimetableItem): TimetableItem {
   };
 }
 
+/**
+ * 招待ランチセッションの登壇者（lunch-session.yaml の speakers）をタイムテーブル用の形にする。
+ * 画像は src/assets/lunch-session/<key>.*（image_key）→ yaml の image（URL）の順で、表示側（Timetable.astro）が引く
+ */
+function lunchSessionSpeakers(): TimetableSpeaker[] {
+  return (lunchSession?.speakers.items ?? []).map((s) => ({
+    name: s.name,
+    twitter: twitterHandle(undefined, s.x),
+    avatar_url: s.image,
+    role: s.short_role,
+    note: s.attendance,
+    image_key: s.key,
+  }));
+}
+
 function fromLocal(items: LocalTimetableItem[]): TimetableItem[] {
   const trackOrder: string[] = [];
   return items.map((i) => {
     if (!trackOrder.includes(i.track)) trackOrder.push(i.track);
-    const type = i.type ?? (i.speaker ? 'talk' : 'timeslot');
+    const type = i.type ?? (i.speaker || i.lunch_session ? 'talk' : 'timeslot');
     return {
       type,
-      id: proposalIdFromUrl(i.url),
+      // 共有用の id。fortee のプロポーザル URL があれば UUID、無ければ yaml の id（英数字とハイフンだけに揃える）
+      id: proposalIdFromUrl(i.url) ?? i.id?.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-') ?? undefined,
       title: i.title,
       abstract: i.abstract?.trim() || undefined,
       track: { name: i.track, sort: trackOrder.indexOf(i.track) + 1 },
@@ -99,6 +131,9 @@ function fromLocal(items: LocalTimetableItem[]): TimetableItem[] {
       ends_at: toIso(i.end),
       url: i.url,
       speaker: i.speaker ? { name: i.speaker, twitter: i.speaker_twitter, avatar_url: i.speaker_avatar } : undefined,
+      speakers: i.lunch_session ? lunchSessionSpeakers() : undefined,
+      link_label: i.link_label?.trim() || undefined,
+      featured: i.lunch_session || undefined,
       tags: i.tags?.map((name) => ({ name })),
     };
   });
