@@ -12,7 +12,7 @@ import Cloud from '../components/Cloud.astro';
 import ArrowOutwardIcon from '../components/icons/ArrowOutwardIcon.astro';
 import XIcon from '../components/icons/XIcon.astro';
 import { site, lunchSession as ls } from '../lib/data';
-import { lunchSessionImages } from '../lib/assets';
+import { lunchSessionImage } from '../lib/assets';
 import { twitterHandle } from '../lib/people';
 
 const { event, venue, tickets } = site;
@@ -23,18 +23,9 @@ const ctaExternal = Boolean(peatix);
 const ctaNote = ls.cta.note.replace('{price}', tickets.regular.price);
 const venueShort = venue.name.replace(/\s*\d+号館$/, '');
 
-/** src/assets/lunch-session/ から拡張子違いを含めて探す */
-function findImage(key: string) {
-  for (const ext of ['png', 'jpg', 'jpeg', 'webp', 'svg', 'gif']) {
-    const img = lunchSessionImages.get(`${key}.${ext}`);
-    if (img) return img;
-  }
-  return undefined;
-}
-
 const speakers = ls.speakers.items.map((s) => ({
   ...s,
-  localImage: findImage(s.key),
+  localImage: lunchSessionImage(s.key),
   handle: twitterHandle(undefined, s.x),
   initial: s.name.trim().charAt(0),
 }));
