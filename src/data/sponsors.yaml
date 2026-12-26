@@ -110,6 +110,7 @@
 - name: "サイボウズ株式会社"
   tier: bronze
   url: "https://cybozu.co.jp/"
+  logo: "cybozu.svg"
 
 - name: "HACK.BAR京都店"
   tier: bronze
