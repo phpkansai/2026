@@ -3,21 +3,53 @@
  * スピーカー一覧。fortee の採択済みプロポーザル（/api/proposals/accepted）から自動生成する。
  * 同じ人が複数採択されていても1回だけ表示し、リンク先は最初のプロポーザル。
  * 採択済みが0人のときはセクションごと出さない（本番・開発サーバーとも同じ挙動）。
+ *
+ * 招待ランチセッションは fortee に「高町咲衣、武田憲太郎、うさみけんた」のように 3 人まとめて 1 人の登壇者として
+ * 登録されている（画像も X も無い）。そのままだとグレーの丸 1 枚に 3 人の名前が並ぶので、
+ * lunch-session.yaml の登壇者（名前・X・src/assets/lunch-session の画像）に展開して 1 人ずつ出す。
+ * 公募トークでも採択されている人（うさみさん）はそちらのカードを優先し、ここでは重複させない。
+ * 展開したカードのリンク先は特設ページ（/lunch-session/）。
  */
-import { site } from '../lib/data';
-import { fetchAcceptedProposals } from '../lib/fortee';
+import { site, lunchSession } from '../lib/data';
+import { lunchSessionImage } from '../lib/assets';
+import { fetchAcceptedProposals, type ForteeProposal } from '../lib/fortee';
 import { twitterHandle, normalizeHandle, normalizeName, type Person } from '../lib/people';
 import PeopleGrid from './PeopleGrid.astro';
+
+const lunchSpeakers = lunchSession?.speakers.items ?? [];
+const lunchNames = new Set(lunchSpeakers.map((s) => normalizeName(s.name)));
+
+/** 登壇者名が「A、B、C」のように複数人で、その全員が lunch-session.yaml の登壇者なら招待ランチセッションのプロポーザル */
+function isLunchSessionProposal(p: ForteeProposal): boolean {
+  const names = p.speaker.name.split(/[、,，／/・]/).map(normalizeName).filter(Boolean);
+  return names.length > 1 && names.every((n) => lunchNames.has(n));
+}
 
 const proposals = await fetchAcceptedProposals();
 const seen = new Set<string>();
 const people: Person[] = [];
+const personKey = (name: string, handle?: string) => (handle ? `@${normalizeHandle(handle)}` : normalizeName(name));
+let hasLunchSession = false;
 for (const p of proposals) {
+  if (isLunchSessionProposal(p)) {
+    hasLunchSession = true;
+    continue;
+  }
   const handle = twitterHandle(p.speaker.twitter);
-  const key = handle ? `@${normalizeHandle(handle)}` : normalizeName(p.speaker.name);
+  const key = personKey(p.speaker.name, handle);
   if (seen.has(key)) continue;
   seen.add(key);
   people.push({ name: p.speaker.name, handle, url: p.url, avatarUrl: p.speaker.avatar_url });
+}
+// ランチセッションの登壇者は公募トークの人の後ろに 1 人ずつ足す（公募トークで既に出ている人は飛ばす）
+if (hasLunchSession) {
+  for (const s of lunchSpeakers) {
+    const handle = twitterHandle(undefined, s.x);
+    const key = personKey(s.name, handle);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    people.push({ name: s.name, handle, url: '/lunch-session/', image: lunchSessionImage(s.key), avatarUrl: s.image });
+  }
 }
 
 const { speakers: text } = site;
