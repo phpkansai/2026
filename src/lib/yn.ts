@@ -81,7 +81,7 @@ export interface YnConfig {
   ogp: { heading: string; top_catch: string };
   /** 診断への導線の文言（トップ右下のふきだし / タイムテーブル冒頭のカード）。出す・出さないは site.yaml */
   promo?: {
-    float?: { catch: string; label: string; hide_days?: number };
+    float?: { catch: string; label: string };
     card?: { title: string; body: string; button: string };
   };
   /** 結果ページで 5回に1回くらい出すチケットのお知らせ（components/yn/TicketDialog.astro） */

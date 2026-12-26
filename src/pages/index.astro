@@ -34,6 +34,6 @@ const show = site.sections;
   {show.speakers && <Speakers />}
   {show.individual_sponsors && <IndividualSponsors />}
   {show.staff && <Staff />}
-  {/* 右下に固定表示する「おすすめトーク診断」へのふきだし（× で閉じると一定期間出ない） */}
+  {/* 右下に固定表示する「おすすめトーク診断」へのふきだし（× で閉じても、ページを開き直すとまた出る） */}
   {show.yn_float && <YnFloat />}
 </Base>

@@ -121,7 +121,6 @@ promo:
   float:
     catch: "聴くトーク、決まってる？"
     label: "おすすめ\nトーク診断"     # \n の位置で改行
-    hide_days: 7                       # × で閉じたあと、同じブラウザで出さない日数
   # タイムテーブルページ（/timetable/）の冒頭に出すカード（components/yn/YnPromoCard.astro）
   card:
     title: "どのトークを聴くか迷ったら？"
