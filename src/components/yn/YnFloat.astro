@@ -1,9 +1,8 @@
 ---
 /**
  * トップページの右下に固定表示する、おすすめトーク診断（/yn/）へのふきだしボタン。
- *   - × で閉じると localStorage に記録し、promo.float.hide_days 日のあいだは出さない
+ *   - × で閉じるとそのページでは消える。閉じたことは覚えないので、ページを開き直すとまた出る
  *   - GTM（dataLayer）に yn_promo（place: float, action: show / click / close）を送る
- *   - 開発サーバーでは ?yn_float=1 を付けると、閉じた記録があっても必ず出す（確認用）
  * 文言は src/data/yn-questions.yaml の promo.float。出す・出さないは site.yaml の sections.yn_float。
  */
 import '../../styles/yn.css';
@@ -15,7 +14,7 @@ const labelLines = (f?.label ?? '').split('\n');
 
 {
   f && (
-    <div class="ynf yn-scope" data-yn-float data-hide-days={f.hide_days ?? 7} hidden>
+    <div class="ynf yn-scope" data-yn-float hidden>
       <button class="ynf__close" type="button" aria-label="閉じる" data-yn-float-close>
         ×
       </button>
@@ -46,9 +45,6 @@ const labelLines = (f?.label ?? '').split('\n');
 }
 
 <script>
-  const KEY = 'phpkansai2026.yn.float_closed';
-  const DAY_MS = 24 * 60 * 60 * 1000;
-
   const root = document.querySelector<HTMLElement>('[data-yn-float]');
 
   const push = (data: Record<string, unknown>) => {
@@ -57,44 +53,16 @@ const labelLines = (f?.label ?? '').split('\n');
     w.dataLayer.push({ event: 'yn_promo', place: 'float', ...data });
   };
 
-  /** 閉じてから hide_days 日以内か。期限切れの記録は消す */
-  const closedRecently = (days: number) => {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (!raw) return false;
-      const at = Number(JSON.parse(raw)?.at);
-      if (Number.isFinite(at) && Date.now() - at < days * DAY_MS) return true;
-      localStorage.removeItem(KEY);
-    } catch {
-      // localStorage が使えない・壊れている場合は、閉じていない扱い
-    }
-    return false;
-  };
-
-  const remember = () => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ at: Date.now() }));
-    } catch {
-      // 保存できない場合は、次回また出る
-    }
-  };
-
   if (root) {
-    const days = Number(root.dataset.hideDays) || 7;
-    const force = import.meta.env.DEV && new URLSearchParams(location.search).get('yn_float') === '1';
+    root.hidden = false;
+    root.classList.add('ynf--in');
+    push({ action: 'show' });
 
-    if (force || !closedRecently(days)) {
-      root.hidden = false;
-      root.classList.add('ynf--in');
-      push({ action: 'show' });
-
-      root.querySelector('[data-yn-float-link]')?.addEventListener('click', () => push({ action: 'click' }));
-      root.querySelector('[data-yn-float-close]')?.addEventListener('click', () => {
-        remember();
-        root.remove();
-        push({ action: 'close' });
-      });
-    }
+    root.querySelector('[data-yn-float-link]')?.addEventListener('click', () => push({ action: 'click' }));
+    root.querySelector('[data-yn-float-close]')?.addEventListener('click', () => {
+      root.remove();
+      push({ action: 'close' });
+    });
   }
 </script>
 
