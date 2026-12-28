@@ -247,7 +247,7 @@ const { sponsors: text } = site;
       top: 420px;
       width: 160px;
     }
-    /* スマホ: プラチナ1列 / ゴールド・シルバー2列 / ブロンズ3列 */
+    /* スマホ: プラチナ・ゴールド1列（ゴールドは少し狭め） / シルバー2列 / ブロンズ3列 */
     .sponsors__grid {
       --gap-x: 14px;
       --gap-y: 14px;
@@ -258,6 +258,9 @@ const { sponsors: text } = site;
     }
     .sponsors__tier--platinum .sponsors__item {
       flex-basis: 100%;
+    }
+    .sponsors__tier--gold .sponsors__item {
+      flex-basis: 85%;
     }
     .sponsors__tier--bronze .sponsors__grid {
       --gap-x: 12px;
